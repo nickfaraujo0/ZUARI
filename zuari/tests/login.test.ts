@@ -5,7 +5,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T,>(f: T) => f }));
 
 import { prisma } from "@/lib/db";
-import { hashPassword } from "@/lib/auth";
+import bcrypt from "bcryptjs";
 import { clearLoginLimits, verifyLogin } from "@/lib/login";
 import { clear } from "@/lib/ratelimit";
 
@@ -20,7 +20,7 @@ beforeAll(async () => {
   const mk = (e: string) => prisma.user.create({ data: { companyId, email: e, name: "T", role: "DIRECTOR", passwordHash: "" } });
   const [a, b] = await Promise.all([mk(email), mk(other)]);
   userId = a.id; otherId = b.id;
-  const passwordHash = await hashPassword("correct-horse-battery");
+  const passwordHash = await bcrypt.hash("correct-horse-battery", 4); // low cost: the cost is stored in the hash, and these tests are about throttling, not hashing
   await prisma.user.updateMany({ where: { companyId }, data: { passwordHash } });
 });
 afterAll(async () => {
@@ -31,7 +31,7 @@ afterAll(async () => {
 
 const bad = (e = email) => verifyLogin(e, "wrong").catch((x: Error) => x.message);
 
-// Every attempt runs a real bcrypt comparison (~0.3s), and the spray test makes 20+, so allow plenty of time on a busy machine.
+// Unknown emails still pay for a full-cost bcrypt comparison (to hide whether the account exists), and the spray test makes 20+.
 describe("login throttling", { timeout: 90_000 }, () => {
   it("accepts the right password", async () => {
     ip = "10.9.0.1";
