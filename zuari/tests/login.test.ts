@@ -31,7 +31,8 @@ afterAll(async () => {
 
 const bad = (e = email) => verifyLogin(e, "wrong").catch((x: Error) => x.message);
 
-describe("login throttling", () => {
+// Every attempt runs a real bcrypt comparison (~0.3s), and the spray test makes 20+, so allow plenty of time on a busy machine.
+describe("login throttling", { timeout: 90_000 }, () => {
   it("accepts the right password", async () => {
     ip = "10.9.0.1";
     expect((await verifyLogin(email, "correct-horse-battery")).id).toBe(userId);

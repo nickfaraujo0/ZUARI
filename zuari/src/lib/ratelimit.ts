@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 
 /**
@@ -8,24 +9,28 @@ import { prisma } from "./db";
  */
 export type Limit = { allowed: boolean; count: number; retryAfterSec: number };
 
+// All time comparisons use the database clock (UTC, matching Prisma's timestamp column), so clock drift between
+// app servers, or between an app server and the database, cannot shorten or stretch a window.
+const NOW = Prisma.sql`(now() AT TIME ZONE 'UTC')`;
+
 export async function hit(key: string, max: number, windowMs: number): Promise<Limit> {
-  const resetAt = new Date(Date.now() + windowMs);
-  const rows = await prisma.$queryRaw<{ count: number; resetAt: Date }[]>`
-    INSERT INTO "RateLimit" ("key", "count", "resetAt") VALUES (${key}, 1, ${resetAt})
+  const rows = await prisma.$queryRaw<{ count: number; retry: number }[]>`
+    INSERT INTO "RateLimit" ("key", "count", "resetAt") VALUES (${key}, 1, ${NOW} + (${windowMs}::int * interval '1 millisecond'))
     ON CONFLICT ("key") DO UPDATE SET
-      "count" = CASE WHEN "RateLimit"."resetAt" <= now() THEN 1 ELSE "RateLimit"."count" + 1 END,
-      "resetAt" = CASE WHEN "RateLimit"."resetAt" <= now() THEN ${resetAt} ELSE "RateLimit"."resetAt" END
-    RETURNING "count", "resetAt"`;
-  const { count, resetAt: until } = rows[0];
-  if (Math.random() < 0.01) void prisma.rateLimit.deleteMany({ where: { resetAt: { lt: new Date() } } }).catch(() => {});
-  return { allowed: count <= max, count, retryAfterSec: Math.max(1, Math.ceil((until.getTime() - Date.now()) / 1000)) };
+      "count" = CASE WHEN "RateLimit"."resetAt" <= ${NOW} THEN 1 ELSE "RateLimit"."count" + 1 END,
+      "resetAt" = CASE WHEN "RateLimit"."resetAt" <= ${NOW} THEN ${NOW} + (${windowMs}::int * interval '1 millisecond') ELSE "RateLimit"."resetAt" END
+    RETURNING "count", EXTRACT(EPOCH FROM ("resetAt" - ${NOW}))::float8 AS retry`;
+  const { count, retry } = rows[0];
+  if (Math.random() < 0.01) void prisma.$executeRaw`DELETE FROM "RateLimit" WHERE "resetAt" < ${NOW}`.catch(() => {});
+  return { allowed: count <= max, count, retryAfterSec: Math.max(1, Math.ceil(retry)) };
 }
 
 /** Read a counter without counting this request (used to refuse before doing expensive work). */
 export async function peek(key: string, max: number): Promise<Limit> {
-  const r = await prisma.rateLimit.findUnique({ where: { key } });
-  if (!r || r.resetAt <= new Date()) return { allowed: true, count: 0, retryAfterSec: 0 };
-  return { allowed: r.count < max, count: r.count, retryAfterSec: Math.max(1, Math.ceil((r.resetAt.getTime() - Date.now()) / 1000)) };
+  const rows = await prisma.$queryRaw<{ count: number; retry: number }[]>`
+    SELECT "count", EXTRACT(EPOCH FROM ("resetAt" - ${NOW}))::float8 AS retry FROM "RateLimit" WHERE "key" = ${key} AND "resetAt" > ${NOW}`;
+  if (!rows[0]) return { allowed: true, count: 0, retryAfterSec: 0 };
+  return { allowed: rows[0].count < max, count: rows[0].count, retryAfterSec: Math.max(1, Math.ceil(rows[0].retry)) };
 }
 
 export const clear = (prefix: string) => prisma.rateLimit.deleteMany({ where: { key: { startsWith: prefix } } });
