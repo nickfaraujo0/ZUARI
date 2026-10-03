@@ -1,0 +1,30 @@
+# Fly.io: `fly launch --no-deploy --copy-config`, set secrets (see DEPLOY.md), then `fly deploy`.
+app = "zuari"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "3100"
+
+[http_service]
+  internal_port = 3100
+  force_https = true
+  auto_stop_machines = "off"
+  min_machines_running = 1
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 50
+    hard_limit = 100
+
+[[http_service.checks]]
+  method = "GET"
+  path = "/api/health"
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "40s"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"

@@ -1,0 +1,120 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  shared:
+    name: Shared package
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: packages/shared } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: packages/shared/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  web:
+    name: Web + API
+    runs-on: ubuntu-latest
+    needs: shared
+    defaults: { run: { working-directory: zuari } }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: zuari, POSTGRES_PASSWORD: zuari, POSTGRES_DB: zuari }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U zuari" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://zuari:zuari@localhost:5432/zuari
+      AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: "zuari/package-lock.json" }
+      - run: (cd ../packages/shared && npm ci) && npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Tests (including the S3 storage driver against a mock S3 server)
+        run: |
+          mkdir -p /tmp/s3 && (npx s3rver -d /tmp/s3 -a 127.0.0.1 -p 4569 --silent &) && sleep 3
+          S3_TEST_ENDPOINT=http://127.0.0.1:4569 S3_ACCESS_KEY_ID=S3RVER S3_SECRET_ACCESS_KEY=S3RVER npm test
+      - run: npm run build
+
+  mobile:
+    name: Mobile app
+    runs-on: ubuntu-latest
+    needs: shared
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: "mobile/package-lock.json" }
+      - run: (cd ../packages/shared && npm ci) && npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - name: Bundle for iOS and Android
+        run: npx expo export --platform ios --platform android --output-dir /tmp/expo-out
+        env: { EXPO_PUBLIC_API_URL: "https://ci.example.com" }
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: [web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: { context: ".", push: false, load: true, tags: "zuari:ci", cache-from: "type=gha", cache-to: "type=gha,mode=max" }
+      - name: Container starts and reports healthy
+        run: |
+          docker network create ci
+          docker run -d --name db --network ci -e POSTGRES_USER=zuari -e POSTGRES_PASSWORD=zuari -e POSTGRES_DB=zuari postgres:16-alpine
+          until docker exec db pg_isready -U zuari; do sleep 1; done
+          docker run -d --name app --network ci -p 3100:3100 \
+            -e DATABASE_URL=postgresql://zuari:zuari@db:5432/zuari \
+            -e AUTH_SECRET=ci-only-secret-ci-only-secret-ci-only-secret zuari:ci
+          for i in $(seq 1 40); do curl -fs http://localhost:3100/api/health && exit 0; sleep 2; done
+          docker logs app; exit 1
+
+  # Full browser acceptance run (office -> site -> office, roles, tenancy). Slower, so run it on demand or on main.
+  e2e:
+    name: Browser acceptance (e2e)
+    continue-on-error: true # not yet proven in CI; remove once it has gone green
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: web
+    defaults: { run: { working-directory: zuari } }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: zuari, POSTGRES_PASSWORD: zuari, POSTGRES_DB: zuari }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U zuari" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://zuari:zuari@localhost:5432/zuari
+      AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      AUTH_INSECURE_COOKIES: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: "zuari/package-lock.json" }
+      - run: (cd ../packages/shared && npm ci) && npm ci
+      - run: npx playwright install --with-deps chrome
+      - run: npx prisma generate && npx prisma migrate deploy && npm run db:seed
+      - run: npm run build
+      - run: npm start &
+      - run: for i in $(seq 1 40); do curl -fs http://localhost:3100/api/health && exit 0; sleep 2; done; exit 1
+      - run: node e2e/smoke.mjs
+      - run: node e2e/workflow.mjs

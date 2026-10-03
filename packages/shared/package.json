@@ -1,0 +1,28 @@
+{
+  "name": "@zuari/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Types, enums, permissions and API contract schemas shared by the ZUARI web app and the ZUARI Site mobile app.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./enums": "./src/enums.ts",
+    "./permissions": "./src/permissions.ts",
+    "./api": "./src/api.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "check:prisma": "node scripts/check-prisma-enums.mjs",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^4.1.11",
+    "zod": "^4.6.5"
+  }
+}

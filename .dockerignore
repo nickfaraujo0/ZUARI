@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/.expo
+**/uploads
+**/.env
+**/.env.*
+!**/.env.example
+**/*.tsbuildinfo
+.git
+mobile
+ZUARI_*.md
+ChatGPT*
+.claude
