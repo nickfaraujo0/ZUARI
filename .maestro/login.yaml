@@ -1,0 +1,23 @@
+appId: in.zuari.site
+env:
+  SITE_EMAIL: carlos.fernandes@coastalindia.demo
+  SITE_PASSWORD: zuari-demo-2026
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Welcome back"
+# wrong password shows an error and stays on the login screen
+- tapOn: "Email"
+- inputText: ${SITE_EMAIL}
+- tapOn: "Password"
+- inputText: "definitely-wrong"
+- tapOn: "Sign in"
+- assertVisible: "Invalid email or password."
+- assertVisible: "Welcome back"
+# right password lands on the tabs
+- tapOn: "Password"
+- eraseText: 30
+- inputText: ${SITE_PASSWORD}
+- tapOn: "Sign in"
+- assertVisible: "Home"
+- assertVisible: "Capture"

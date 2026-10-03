@@ -1,56 +1,29 @@
-# Welcome to your Expo app 👋
+# ZUARI Site (mobile)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo (React Native) app for site teams: sign in, see tasks, capture progress/issues/site updates with photos, works offline.
+Talks to the ZUARI Next.js server over `/api/mobile/*` with bearer tokens.
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run
 
 ```bash
-npm run reset-project
+# 1. the server (from ../zuari): npm run build && npm start   (port 3100, needs Postgres up)
+# 2. the app
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Pick a target in the Expo terminal: `a` Android emulator, `i` iOS simulator, or scan the QR code with Expo Go on a phone.
 
-### Other setup steps
+Server address: the Android emulator reaches your Mac at `http://10.0.2.2:3100` (default); iOS simulator uses `http://localhost:3100`.
+For a real phone or production set it explicitly: `EXPO_PUBLIC_API_URL=http://<your-mac-ip>:3100 npx expo start`.
+Release builds need `https`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## How it works
 
-## Learn more
+- `src/lib/api.ts` request client, token in SecureStore, last good GET cached for offline reading.
+- `src/lib/outbox.ts` offline queue. A capture is sent immediately; with no signal it is saved (photos copied into app storage) and retried on reconnect, app foreground and every 30 s. Each item has a `clientId` so the server ignores duplicates.
+- `src/app/` expo-router screens: `login`, `(tabs)/` home, tasks, capture, more, and `capture/[kind]` (modal form).
 
-To learn more about developing your project with Expo, look at the following resources:
+## Release
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`npx eas build --platform all` then `npx eas submit` (needs an Expo account, Apple Developer and Google Play accounts).
