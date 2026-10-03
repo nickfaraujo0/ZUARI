@@ -1,19 +1,20 @@
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { isFinance, isManager } from "@/lib/access";
+import { hasCap, hasFinanceAccess } from "@/lib/access";
 import { importCsv } from "@/actions/imports";
 import { ActionForm } from "@/components/forms";
 import { Card, CardHead, Field, inputCls, PageHeader, Select } from "@/components/ui";
 import { addDays, startOfToday, toInputDate } from "@/lib/utils";
 
 export const metadata = { title: "Export & import" };
-const CSV = [["tasks", "Tasks", "m"], ["issues", "Issues", "m"], ["attendance", "Attendance (last 30 days)", "m"], ["stock", "Stock by project", "m"], ["workers", "Workers", "m"], ["inventory", "Inventory by location", "b"], ["inventory-transfers", "Equipment transfer log", "b"], ["contractors", "Contractors", "b"], ["suppliers", "Suppliers", "b"], ["bills", "Contractor bills", "b"], ["expenses", "Expenses", "f"]] as const;
+const CSV = [["tasks", "Tasks", "m"], ["rfis", "RFIs", "m"], ["change-orders", "Change orders", "m"], ["issues", "Issues", "m"], ["attendance", "Attendance (last 30 days)", "m"], ["stock", "Stock by project", "m"], ["workers", "Workers", "m"], ["inventory", "Inventory by location", "b"], ["inventory-transfers", "Equipment transfer log", "b"], ["contractors", "Contractors", "b"], ["suppliers", "Suppliers", "b"], ["bills", "Contractor bills", "b"], ["expenses", "Expenses", "f"]] as const;
 
 export default async function Exports() {
   const u = await requireUser();
-  if (!isManager(u) && !isFinance(u)) notFound();
-  const mgr = isManager(u), fin = isFinance(u), today = startOfToday();
+  const mgr = hasCap(u, "manage_operations"), fin = hasFinanceAccess(u);
+  if (!mgr && !fin) notFound();
+  const today = startOfToday();
   const list = CSV.filter(([, , who]) => (who === "m" ? mgr : who === "f" ? fin : true));
   return (
     <>
@@ -31,6 +32,19 @@ export default async function Exports() {
               <Field label="From"><input type="date" name="from" defaultValue={toInputDate(addDays(today, -30))} className={inputCls} /></Field><Field label="To"><input type="date" name="to" defaultValue={toInputDate(today)} className={inputCls} /></Field>
               <button className="h-10 rounded-lg bg-river px-5 text-sm font-medium text-ivory">Download XML</button>
             </form>
+          </Card>
+        )}
+        {fin && (
+          <Card className="p-5 lg:col-span-2">
+            <h2 className="mb-1 text-[15px] font-semibold">Tally masters &amp; purchase vouchers</h2>
+            <p className="mb-4 text-xs text-muted">Import <b>ledgers</b> first: every supplier and contractor as a Sundry Creditor (with GSTIN) plus Works Contract Expenses, Input GST, TDS Payable, Retention Payable and a Purchases ledger per category. Then import <b>purchase vouchers</b>: approved or paid supplier invoices as Purchase vouchers, and certified contractor bills as Journal vouchers (net payable, TDS and retention split out). Payments follow from the payment vouchers above. Import a small batch first, since Tally setups vary.</p>
+            <div className="grid gap-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
+              <a href={`/api/export/${"tally-ledgers"}`} className="flex h-10 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-stone-50">1. Download ledgers XML</a>
+              <form action="/api/export/tally-purchases" className="contents">
+                <Field label="From"><input type="date" name="from" defaultValue={toInputDate(addDays(today, -30))} className={inputCls} /></Field><Field label="To"><input type="date" name="to" defaultValue={toInputDate(today)} className={inputCls} /></Field>
+                <button className="h-10 rounded-lg bg-river px-5 text-sm font-medium text-ivory">2. Download vouchers XML</button>
+              </form>
+            </div>
           </Card>
         )}
         {mgr && (

@@ -1,7 +1,8 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, CloudUpload, Loader2 } from "lucide-react";
+import { AlertTriangle, CloudUpload, Loader2, WifiOff } from "lucide-react";
+import { toast } from "./toast";
 import { discard, flush, isFlushing, outboxList, update, type OutboxItem } from "@/lib/outbox";
 
 /** Shows queued offline submissions and syncs them when the signal returns. */
@@ -10,20 +11,33 @@ export function SyncStatus({ userId }: { userId: string }) {
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
-  const refresh = useCallback(async () => { setItems(await outboxList(userId)); setBusy(isFlushing()); }, [userId]);
+  const [online, setOnline] = useState(true);
+  const had = useRef(0);
+  const refresh = useCallback(async () => {
+    const next = await outboxList(userId);
+    if (had.current > 0 && next.length === 0) toast("All updates uploaded");
+    had.current = next.length;
+    setItems(next); setBusy(isFlushing());
+  }, [userId]);
 
   useEffect(() => {
     const onChange = () => { void refresh(); };
-    const onOnline = () => { void flush(userId); };
-    addEventListener("zuari-outbox", onChange); addEventListener("online", onOnline);
-    const t = setTimeout(() => { void refresh(); void flush(userId); }, 0);
+    const onOnline = () => { setOnline(true); void flush(userId); };
+    const onOffline = () => setOnline(false);
+    addEventListener("zuari-outbox", onChange); addEventListener("online", onOnline); addEventListener("offline", onOffline);
+    const t = setTimeout(() => { setOnline(navigator.onLine); void refresh(); void flush(userId); }, 0);
     const poll = setInterval(() => { void flush(userId); }, 20000);
-    return () => { removeEventListener("zuari-outbox", onChange); removeEventListener("online", onOnline); clearTimeout(t); clearInterval(poll); };
+    return () => { removeEventListener("zuari-outbox", onChange); removeEventListener("online", onOnline); removeEventListener("offline", onOffline); clearTimeout(t); clearInterval(poll); };
   }, [refresh, userId]);
 
-  if (!items.length || /^\/site\/(add-progress|report-issue|site-update)/.test(path)) return null;
+  const onCapture = /^\/site\/(add-progress|report-issue|site-update)/.test(path); // those forms show their own offline notice
+  const banner = !online && !onCapture && (
+    <p role="status" className="fixed inset-x-0 top-0 z-50 mx-auto flex max-w-[480px] items-center justify-center gap-2 bg-amber-100 px-4 py-1.5 text-xs font-medium text-amber-900"><WifiOff className="size-3.5" />Offline: you can keep working, updates upload later</p>
+  );
+  if (!items.length || onCapture) return banner || null;
   const failed = items.filter((i) => i.error), waiting = items.length - failed.length;
   return (
+    <>{banner}
     <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-[480px] px-4">
       <button onClick={() => setOpen((o) => !o)} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-medium shadow-lg ring-1 ${failed.length ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-river text-ivory ring-river"}`}>
         {busy ? <Loader2 className="size-5 animate-spin" /> : failed.length ? <AlertTriangle className="size-5" /> : <CloudUpload className="size-5" />}
@@ -42,5 +56,6 @@ export function SyncStatus({ userId }: { userId: string }) {
         </ul>
       )}
     </div>
+    </>
   );
 }

@@ -112,6 +112,9 @@ async function main() {
     CON[name] = (await prisma.contractor.create({ data: { companyId: co.id, name, trade, contactName: contact, phone: "+91 98905 " + String(20000 + Object.keys(CON).length * 111), email: `${trade.split(" ")[0].toLowerCase()}@contractor.demo`, gstin: `30CONTR${1000 + Object.keys(CON).length}F1Z1` } })).id;
   const U: Record<string, string> = {};
   for (const [k, p] of Object.entries(PEOPLE)) U[k] = (await prisma.user.create({ data: { companyId: co.id, email: email(k), name: p.name, role: p.role, title: p.title, phone: p.phone, phoneKey: phoneKey(p.phone), contractorId: p.contractor ? CON[p.contractor] : null, passwordHash: hash } })).id;
+
+  // A worked example for the role editor: an Accountant who can also approve purchase orders, unassigned so it doesn't change any seeded person's behaviour.
+  await prisma.customRole.create({ data: { companyId: co.id, name: "Regional Approver", description: "An accountant trusted to approve purchase orders directly, without a Director in the loop.", baseRole: "ACCOUNTANT", permissions: ["manage_budget", "record_expenses", "record_payments", "approve_purchase_orders"] } });
   const nm = (k: string) => PEOPLE[k].name;
   let n = 0;
 

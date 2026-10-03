@@ -4,7 +4,7 @@ import { Receipt } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isDirector, isFinance, projectScope } from "@/lib/access";
+import { hasCap, hasFinanceAccess, projectScope } from "@/lib/access";
 import { addExpense, approveExpense, deleteExpense } from "@/actions/finance";
 import { ActionForm, ConfirmSubmit } from "@/components/forms";
 import { Card, CardHead, Chip, EmptyState, Field, inputCls, PageHeader, Select } from "@/components/ui";
@@ -14,7 +14,7 @@ export const metadata = { title: "Expenses" };
 
 export default async function Expenses({ searchParams }: { searchParams: Promise<{ status?: string; project?: string; category?: string; po?: string }> }) {
   const u = await requireUser();
-  if (!isFinance(u)) notFound();
+  if (!hasFinanceAccess(u)) notFound();
   const sp = await searchParams;
   const where: Prisma.ExpenseWhereInput = { companyId: u.companyId, project: projectScope(u), ...(sp.status && sp.status in EXPENSE_STATUS ? { status: sp.status as "PAID" } : {}), ...(sp.project ? { projectId: sp.project } : {}), ...(sp.category && sp.category in EXPENSE_CATEGORY ? { category: sp.category as "LABOUR" } : {}) };
   const [items, projects, suppliers, contractors, po] = await Promise.all([
@@ -30,7 +30,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Expenses" sub="Costs recorded against projects. Directors approve; then they move to Payments." />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
           <CardHead title={`${items.length} expense${items.length === 1 ? "" : "s"} · ${inr(total)}`} action={<div className="flex gap-1 text-xs">{tabs.map(([k, l]) => <Link key={k} href={k ? `?status=${k}` : "?"} className={cn("rounded-full px-3 py-1", (sp.status ?? "") === k ? "bg-river text-ivory" : "text-muted hover:bg-stone-100")}>{l}</Link>)}</div>} />
           <form className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-3">
@@ -46,7 +46,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
                   <td className="px-3"><p className="font-medium">{e.description}</p><p className="text-xs text-muted">{[EXPENSE_CATEGORY[e.category], e.supplier?.name ?? e.contractor?.name, e.invoiceNo && `Inv ${e.invoiceNo}`].filter(Boolean).join(" · ")}</p></td>
                   <td className="px-3 text-muted">{e.project.name}</td><td className="px-3 text-right font-medium tabular-nums">{inr(Number(e.amount))}</td><td className="px-3"><Chip tone={EXPENSE_TONE[e.status]}>{EXPENSE_STATUS[e.status]}</Chip></td>
                   <td className="px-3"><div className="flex justify-end gap-3">
-                    {e.status === "PENDING" && isDirector(u) && <ActionForm action={approveExpense} hideSubmit><input type="hidden" name="id" value={e.id} /><button className="rounded-lg bg-river px-3 py-1.5 text-xs font-medium text-ivory">Approve</button></ActionForm>}
+                    {e.status === "PENDING" && hasCap(u, "approve_expenses") && <ActionForm action={approveExpense} hideSubmit><input type="hidden" name="id" value={e.id} /><button className="rounded-lg bg-river px-3 py-1.5 text-xs font-medium text-ivory">Approve</button></ActionForm>}
                     {e.status === "PENDING" && <ActionForm action={deleteExpense} hideSubmit><input type="hidden" name="id" value={e.id} /><ConfirmSubmit message="Delete this pending expense?" className="text-xs text-red-700 hover:underline">Delete</ConfirmSubmit></ActionForm>}</div></td></tr>))}</tbody></table></div>
           )}
         </Card>

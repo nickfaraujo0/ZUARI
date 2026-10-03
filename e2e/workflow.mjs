@@ -1,6 +1,7 @@
 // End-to-end acceptance test: office → site → office, plus tenant-isolation checks.
 // Run with the dev server up:  node e2e/workflow.mjs
 import { chromium } from "playwright";
+import { isNotFound } from "./lib.mjs";
 const BASE = process.env.BASE ?? "http://localhost:3100";
 const run = Date.now().toString(36);
 const results = [];
@@ -24,7 +25,7 @@ try {
     await office.fill('[name=password]', "correct-horse-battery");
     await office.click('button:has-text("Create workspace")');
     await office.waitForURL("**/dashboard");
-    await expectText(office, "Good ");
+    await expectText(office, "Dana.");
   });
   await step("Empty dashboard shows an empty state, not fake data", async () => { await expectText(office, "No projects yet"); });
   await step("Director creates a project", async () => {
@@ -54,7 +55,7 @@ try {
     await office.fill('[name=title]', "Electrical conduit — Floor 2");
     await office.selectOption('[name=phaseId]', { label: "Electrical" });
     await office.selectOption('[name=assigneeId]', { label: 'Sam Supervisor · Site Supervisor' });
-    await office.fill('[name=dueDate]', new Date().toISOString().slice(0, 10));
+    await office.fill('[name=dueDate]', new Date().toLocaleDateString("en-CA"));
     await office.click('button:has-text("Create task")');
     await expectText(office, "Task created");
   });
@@ -64,7 +65,7 @@ try {
     await phone.fill('[name=email]', supEmail); await phone.fill('[name=password]', supPass);
     await phone.click('button:has-text("Sign in")');
     await phone.waitForURL("**/site");
-    await expectText(phone, "Good ");
+    await expectText(phone, /Good |Hello/);
   });
   await step("Supervisor sees the assigned task and notification", async () => {
     await expectText(phone, "Electrical conduit — Floor 2");
@@ -129,7 +130,7 @@ try {
     await demo.fill('[name=email]', "nick.araujo@coastalindia.demo"); await demo.fill('[name=password]', "zuari-demo-2026");
     await demo.click('button:has-text("Sign in")'); await demo.waitForURL("**/dashboard");
     const r = await demo.goto(`${BASE}/projects/${projectId}`);
-    if (r.status() !== 404) throw new Error("expected 404, got " + r.status());
+    if (!(await isNotFound(demo, r))) throw new Error("expected 404, got " + r.status());
     await office.goto(`${BASE}/projects/${projectId}/photos`);
     const photoUrl = await office.locator('img[src^="/api/photos/"]').first().getAttribute("src");
     const pr = await demo.request.get(BASE + photoUrl);

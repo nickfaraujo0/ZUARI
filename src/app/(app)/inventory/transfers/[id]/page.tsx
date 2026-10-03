@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager } from "@/lib/access";
+import { hasCap, hasFinanceAccess } from "@/lib/access";
 import { PrintButton } from "@/components/print-button";
 import { fmtDate, fmtTime, num } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ export const metadata = { title: "Transfer challan" };
 
 export default async function TransferPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
-  if (!isManager(u) && u.role !== "ACCOUNTANT") notFound();
+  if (!hasCap(u, "manage_operations") && !hasFinanceAccess(u)) notFound();
   const t = await prisma.inventoryTransfer.findFirst({ where: { id: (await params).id, companyId: u.companyId }, include: { company: { select: { name: true, address: true } }, fromWarehouse: true, toWarehouse: true, fromProject: { select: { name: true, location: true } }, toProject: { select: { name: true, location: true } }, createdBy: { select: { name: true } }, txns: { where: { quantity: { gt: 0 } }, include: { item: true } } } });
   if (!t) notFound();
   const end = (w: { name: string; address: string | null } | null, p: { name: string; location: string } | null) => ({ name: w?.name ?? p?.name ?? "", sub: w?.address ?? p?.location ?? "" });

@@ -24,7 +24,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
   return (
     <>
       <div className="relative overflow-hidden rounded-t-2xl bg-gradient-to-br from-river-deep via-river to-river-soft text-ivory">
-        {cover && <Photo id={cover.id} className="absolute inset-0 size-full opacity-45" />}
+        {cover && <Photo full id={cover.id} className="absolute inset-0 size-full opacity-45" />}
         <div className="absolute inset-0 bg-gradient-to-r from-river-deep/90 via-river-deep/55 to-transparent" />
         <div className="relative flex flex-wrap items-end justify-between gap-6 px-7 pb-6 pt-14">
           <div className="min-w-0">

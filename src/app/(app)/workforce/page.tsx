@@ -2,7 +2,7 @@ import Link from "next/link";
 import { HardHat } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, projectScope, requireManagerPage } from "@/lib/access";
+import { hasCap, projectScope, requireManagerPage } from "@/lib/access";
 import { createWorker, updateWorker } from "@/actions/workforce";
 import { ActionForm } from "@/components/forms";
 import { AttendanceSheet } from "@/components/attendance-sheet";
@@ -32,7 +32,7 @@ export default async function Workforce({ searchParams }: { searchParams: Promis
   const presentToday = week.filter((a) => a.date.getTime() === today.getTime() && a.status !== "ABSENT").length;
   const labour = week.reduce((s, a) => s + Number(a.worker.dailyRate) * (a.status === "PRESENT" ? 1 : a.status === "HALF" ? 0.5 : 0), 0);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const canEdit = isManager(u);
+  const canEdit = hasCap(u, "manage_operations");
   return (
     <>
       <PageHeader title="Workforce" sub="Workers, trades and daily attendance across your sites." />
@@ -40,7 +40,7 @@ export default async function Workforce({ searchParams }: { searchParams: Promis
         <Stat label="Active workers" value={active.length} sub={`${workers.length - active.length} inactive`} /><Stat label="Present today" value={presentToday} sub="across all sites" />
         <Stat label="Trades" value={new Set(active.map((w) => w.trade)).size} /><Stat label="Labour, last 7 days" value={inr(labour)} sub="from attendance × daily rate" />
       </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-6">
           <Card>
             <CardHead title="Attendance" sub={fmtShort(day)} />

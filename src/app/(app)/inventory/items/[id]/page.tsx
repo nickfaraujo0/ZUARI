@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, isManager } from "@/lib/access";
+import { hasCap, hasFinanceAccess } from "@/lib/access";
 import { INV_KIND, stockMap } from "@/lib/inventory";
 import { Card, CardHead, Chip, PageHeader, Stat } from "@/components/ui";
 import { fmtDate, formatINR, num } from "@/lib/utils";
@@ -11,7 +11,7 @@ export const metadata = { title: "Item" };
 
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
-  if (!isManager(u) && u.role !== "ACCOUNTANT") notFound();
+  if (!hasCap(u, "manage_operations") && !hasFinanceAccess(u)) notFound();
   const item = await prisma.inventoryItem.findFirst({ where: { id: (await params).id, companyId: u.companyId } });
   if (!item) notFound();
   const [stock, warehouses, projects, hist] = await Promise.all([stockMap(u.companyId, { itemId: item.id }), prisma.warehouse.findMany({ where: { companyId: u.companyId } }), prisma.project.findMany({ where: { companyId: u.companyId }, select: { id: true, name: true } }),
@@ -21,7 +21,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <PageHeader title={item.name} sub={`${item.category} · counted in ${item.unit}${item.notes ? ` · ${item.notes}` : ""}`} actions={<Link href="/inventory" className="text-sm text-river hover:underline">← Inventory</Link>} />
-      <div className="mb-6 grid max-w-2xl grid-cols-3 gap-4"><Stat label="Total units" value={num(total)} /><Stat label="Locations" value={where.length} />{isFinance(u) && item.unitCost ? <Stat label="Est. value" value={formatINR(total * Number(item.unitCost))} /> : <span />}</div>
+      <div className="mb-6 grid max-w-2xl grid-cols-3 gap-4"><Stat label="Total units" value={num(total)} /><Stat label="Locations" value={where.length} />{hasFinanceAccess(u) && item.unitCost ? <Stat label="Est. value" value={formatINR(total * Number(item.unitCost))} /> : <span />}</div>
       <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <Card><CardHead title="Where it is now" /><ul className="divide-y divide-line/70 border-t border-line/70">{where.map((l) => <li key={l.key}><Link href={l.href} className="flex items-center gap-3 px-5 py-3 hover:bg-stone-50"><span className="min-w-0 flex-1 truncate text-sm font-medium">{l.name}</span><Chip tone={l.site ? "teal" : "sand"}>{l.site ? "Site" : "Warehouse"}</Chip><span className="w-14 text-right font-semibold tabular-nums">{num(l.qty)}</span></Link></li>)}{!where.length && <li className="px-5 py-6 text-sm text-muted">None in stock anywhere.</li>}</ul></Card>
         <Card>

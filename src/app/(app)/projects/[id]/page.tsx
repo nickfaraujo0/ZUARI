@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, requireProject } from "@/lib/access";
+import { hasCap, hasFinanceAccess, requireProject } from "@/lib/access";
 import { setProjectStatus } from "@/actions/projects";
 import { ActionForm, AutoSelect } from "@/components/forms";
 import { ActivityFeed, PhotoTile } from "@/components/blocks";
@@ -25,9 +25,10 @@ export default async function Overview({ params }: { params: Promise<{ id: strin
     prisma.progressPhoto.findMany({ where: { projectId: p.id }, include: { task: { select: { title: true } }, user: { select: { name: true } } }, orderBy: { takenAt: "desc" }, take: 4 }),
     prisma.issue.count({ where: { projectId: p.id, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] } } }),
   ]);
-  const shares = isManager(u) ? await prisma.clientShare.findMany({ where: { projectId: p.id, companyId: u.companyId, revokedAt: null }, orderBy: { createdAt: "desc" } }) : [];
-  const insight = isManager(u) || u.role === "ACCOUNTANT" ? (await insightsFor(u)).find((i) => i.projectId === p.id) : undefined;
-  const equip = isManager(u) || u.role === "ACCOUNTANT" ? await siteEquipment(u.companyId, p.id) : [];
+  const mgr = hasCap(u, "manage_operations"), fin = hasFinanceAccess(u);
+  const shares = mgr ? await prisma.clientShare.findMany({ where: { projectId: p.id, companyId: u.companyId, revokedAt: null }, orderBy: { createdAt: "desc" } }) : [];
+  const insight = mgr || fin ? (await insightsFor(u)).find((i) => i.projectId === p.id) : undefined;
+  const equip = mgr || fin ? await siteEquipment(u.companyId, p.id) : [];
   const days = p.latitude != null && p.longitude != null ? await forecast(p.latitude, p.longitude) : null;
   const risks = days ? tasksAtRisk(await prisma.task.findMany({ where: { projectId: p.id, weatherSensitive: true, status: { in: ["NOT_STARTED", "IN_PROGRESS"] } }, select: { id: true, title: true, startDate: true, dueDate: true, weatherSensitive: true, status: true } }), days) : [];
   const left = Math.ceil((p.expectedEnd.getTime() - startOfToday().getTime()) / 864e5);
@@ -44,7 +45,7 @@ export default async function Overview({ params }: { params: Promise<{ id: strin
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
             <CardHead title="Construction phases" action={<Link href={`/projects/${p.id}/timeline`} className="text-xs font-medium text-river hover:underline">Open timeline</Link>} />
@@ -68,7 +69,7 @@ export default async function Overview({ params }: { params: Promise<{ id: strin
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{t.title}</span><span className="text-xs text-muted">{t.assignee?.name ?? "Unassigned"}</span></span>
                     <Chip tone={PRIORITY_TONE[t.priority]}>{PRIORITY[t.priority]}</Chip>
                     <Chip tone={TASK_TONE[t.status]}>{TASK_STATUS[t.status]}</Chip>
-                    <span className={`w-24 text-right text-xs ${t.dueDate && t.dueDate < startOfToday() ? "text-red-700" : "text-muted"}`}>{dueLabel(t.dueDate)}</span>
+                    <span className={`w-24 text-right text-xs ${t.dueDate && t.dueDate < startOfToday() && t.status !== "COMPLETED" && t.status !== "VERIFIED" ? "text-red-700" : "text-muted"}`}>{dueLabel(t.dueDate, t.status === "COMPLETED" || t.status === "VERIFIED")}</span>
                   </li>
                 ))}
               </ul>
@@ -93,8 +94,8 @@ export default async function Overview({ params }: { params: Promise<{ id: strin
           )}
           {p.latitude != null && p.longitude != null && <WeatherCard days={days} risks={risks} />}
           <Card><CardHead title="Recent activity" /><ActivityFeed items={activity} empty="Nothing yet. Updates from site will appear here." /></Card>
-          {isManager(u) && <SharePanel projectId={p.id} shares={shares} />}
-          {isManager(u) && (
+          {mgr && <SharePanel projectId={p.id} shares={shares} />}
+          {mgr && (
             <Card className="p-5">
               <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted">Project status</p>
               <ActionForm action={setProjectStatus} hideSubmit><input type="hidden" name="projectId" value={p.id} /><AutoSelect name="status" defaultValue={p.status} options={opts(PROJECT_STATUS)} className="h-10 w-full text-sm" /></ActionForm>

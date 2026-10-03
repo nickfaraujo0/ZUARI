@@ -22,8 +22,9 @@ export function relative(d: Date) {
   if (days === 1) return "Yesterday";
   return fmtShort(d);
 }
-export function dueLabel(d?: Date | null) {
+export function dueLabel(d?: Date | null, done?: boolean) {
   if (!d) return "No due date";
+  if (done) return `Due ${fmtShort(d)}`; // finished work is never "overdue"
   const diff = Math.round((d.getTime() - startOfToday().getTime()) / DAY);
   if (diff === 0) return "Due today";
   if (diff === 1) return "Due tomorrow";
@@ -41,7 +42,7 @@ export const pct = (n: number) => `${Math.round(n)}%`;
 export const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 export const greeting = () => {
   const h = new Date(Date.now() + IST).getUTCHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 };
 
 // ── Labels & chip tones ────────────────────────────────────────
@@ -73,10 +74,16 @@ export const EXPENSE_STATUS = { PENDING: "Pending", APPROVED: "Approved", PAID: 
 export const DOC_CATEGORY = { DRAWING: "Drawing", CONTRACT: "Contract", BOQ: "BOQ", QUOTATION: "Quotation", PURCHASE_ORDER: "Purchase order", INVOICE: "Invoice", REPORT: "Report", CERTIFICATE: "Certificate", OTHER: "Other" } as const;
 export const DOC_AUDIENCE = { MANAGERS: "Managers only", PROJECT: "Project team", EXTERNAL: "Team + contractors" } as const;
 export const REQUEST_TONE: Record<string, Tone> = { REQUESTED: "amber", APPROVED: "teal", ORDERED: "sand", FULFILLED: "green", REJECTED: "red" };
+export const CO_STATUS = { PENDING: "Pending", APPROVED: "Approved", REJECTED: "Rejected" } as const;
+export const CO_TONE: Record<string, Tone> = { PENDING: "amber", APPROVED: "green", REJECTED: "red" };
+export const RFI_STATUS = { OPEN: "Open", ANSWERED: "Answered", CLOSED: "Closed" } as const;
+export const RFI_TONE: Record<string, Tone> = { OPEN: "amber", ANSWERED: "teal", CLOSED: "grey" };
 export const PO_TONE: Record<string, Tone> = { DRAFT: "grey", APPROVED: "teal", ORDERED: "sand", DELIVERED: "green", CANCELLED: "red" };
 export const EXPENSE_TONE: Record<string, Tone> = { PENDING: "amber", APPROVED: "teal", PAID: "green" };
 /** Full rupee amount with Indian digit grouping, e.g. ₹12,50,000. */
 export const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+/** Rupees with a real minus sign, for amounts that can be negative (savings). */
+export const signed = (n: number) => (n < 0 ? `−${inr(-n)}` : inr(n));
 export const num = (n: number, d = 1) => (Number.isInteger(n) ? n.toLocaleString("en-IN") : n.toLocaleString("en-IN", { maximumFractionDigits: d }));
 export const monthKey = (d: Date) => toInputDate(d).slice(0, 7);
 

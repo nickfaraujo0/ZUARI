@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, issueScope, projectScope, taskScope } from "@/lib/access";
+import { hasFinanceAccess, issueScope, projectScope, taskScope } from "@/lib/access";
 import { portfolio } from "@/lib/queries";
 import { Bars, CHART, Donut, Legend } from "@/components/charts";
 import { Card, CardHead, Chip, PageHeader, Progress, Stat } from "@/components/ui";
@@ -18,7 +18,7 @@ export default async function Analytics() {
   const bucket = <T,>(rows: T[], at: (r: T) => Date | null, w: (r: T) => number = () => 1) => weeks.map((s) => ({ label: fmtShort(s), value: Math.round(rows.reduce((n, r) => { const d = at(r); return d && d >= s && d < addDays(s, 7) ? n + w(r) : n; }, 0) * 10) / 10 }));
   const projects = await portfolio(u);
   const ids = projects.map((p) => p.id);
-  const finance = isFinance(u);
+  const finance = hasFinanceAccess(u);
   const [done, doneAll, photos, issues, resolved, att, statusCounts, open, expenses] = await Promise.all([
     prisma.task.findMany({ where: { ...taskScope(u), completedAt: { gte: w0 } }, select: { completedAt: true } }),
     prisma.task.findMany({ where: { ...taskScope(u), completedAt: { not: null }, dueDate: { not: null } }, select: { completedAt: true, dueDate: true } }),

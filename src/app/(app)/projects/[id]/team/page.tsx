@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isDirector, isManager, requireProject } from "@/lib/access";
+import { hasCap, isDirector, requireProject } from "@/lib/access";
 import { addMember, removeMember } from "@/actions/projects";
 import { ActionForm, ConfirmSubmit } from "@/components/forms";
 import { NewUserForm } from "@/components/user-form";
@@ -18,9 +18,9 @@ export default async function TeamTab({ params }: { params: Promise<{ id: string
     prisma.task.groupBy({ by: ["assigneeId"], where: { projectId: p.id, status: { in: ["NOT_STARTED", "IN_PROGRESS"] } }, _count: true }),
     prisma.contractor.findMany({ where: { companyId: u.companyId, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
-  const canManage = isManager(u);
+  const canManage = hasCap(u, "manage_operations"), canAddNew = hasCap(u, "add_team_members");
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <Card>
         <CardHead title="Project team" sub={`${members.length} member${members.length === 1 ? "" : "s"}`} />
         <ul className="divide-y divide-line/70 border-t border-line/70">
@@ -36,9 +36,9 @@ export default async function TeamTab({ params }: { params: Promise<{ id: string
           ))}
         </ul>
       </Card>
-      {canManage && (
+      {(canManage || canAddNew) && (
         <div className="space-y-6">
-          {others.length > 0 && (
+          {canManage && others.length > 0 && (
             <Card className="p-5">
               <h2 className="mb-3 text-[15px] font-semibold">Add existing person</h2>
               <ActionForm action={addMember} reset submit="Add to project" variant="secondary">
@@ -47,7 +47,7 @@ export default async function TeamTab({ params }: { params: Promise<{ id: string
               </ActionForm>
             </Card>
           )}
-          <Card className="p-5"><h2 className="mb-1 text-[15px] font-semibold">Add someone new</h2><p className="mb-4 text-xs text-muted">Creates their account and adds them to this project.</p><NewUserForm projectId={p.id} director={isDirector(u)} contractors={contractors} /></Card>
+          {canAddNew && <Card className="p-5"><h2 className="mb-1 text-[15px] font-semibold">Add someone new</h2><p className="mb-4 text-xs text-muted">Creates their account and adds them to this project.</p><NewUserForm projectId={p.id} director={isDirector(u)} contractors={contractors} /></Card>}
         </div>
       )}
     </div>

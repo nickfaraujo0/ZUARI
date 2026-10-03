@@ -48,7 +48,7 @@ export function DocumentList({ docs, canUpload, canManage, showProject = true }:
                   <ActionForm action={addDocumentVersion} reset submit="Upload new version" size="sm" variant="secondary" className="flex flex-wrap items-end gap-3" submitClass="!mt-0">
                     <input type="hidden" name="documentId" value={d.id} />
                     <input type="file" name="file" accept={ACCEPT} required className="block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-stone-200 file:px-3 file:py-2 file:text-sm file:font-medium" />
-                    <input name="note" placeholder="What changed?" className={`${inputCls} h-9 w-56`} />
+                    <input name="note" placeholder="What changed?" className={`${inputCls} h-9 w-56!`} />
                   </ActionForm>
                 )}
                 {canManage && (

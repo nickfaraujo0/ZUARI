@@ -13,7 +13,7 @@ export function StartInspectionForm({ projects, templates, tasks, defaultProject
       <div className="grid grid-cols-3 gap-2">
         <Field label="Block"><input name="block" className={cn(inputCls, c)} placeholder="Block A" /></Field><Field label="Floor"><input name="floor" className={cn(inputCls, c)} placeholder="Floor 2" /></Field><Field label="Area"><input name="area" className={cn(inputCls, c)} placeholder="Slab" /></Field>
       </div>
-      <details className="text-sm"><summary className="cursor-pointer text-river">Custom checklist</summary><div className="mt-2 grid gap-2"><input name="title" placeholder="Title (needed for custom)" className={cn(inputCls, c)} /><textarea name="custom" rows={4} placeholder="One item per line" className={cn(inputCls, "h-auto py-2", mobile && "!text-base")} /></div></details>
+      <details className="text-sm"><summary className="flex min-h-11 cursor-pointer items-center text-river">Custom checklist</summary><div className="mt-2 grid gap-2"><input name="title" placeholder="Title (needed for custom)" className={cn(inputCls, c)} /><textarea name="custom" rows={4} placeholder="One item per line" className={cn(inputCls, "h-auto py-2", mobile && "!text-base")} /></div></details>
     </ActionForm>
   );
 }

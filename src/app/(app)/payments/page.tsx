@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, projectScope } from "@/lib/access";
+import { hasFinanceAccess, projectScope } from "@/lib/access";
 import { payExpense } from "@/actions/finance";
 import { ActionForm } from "@/components/forms";
 import { Card, CardHead, Chip, inputCls, PageHeader, Select, Stat } from "@/components/ui";
@@ -12,7 +12,7 @@ const METHODS = [{ value: "BANK_TRANSFER", label: "Bank transfer" }, { value: "U
 
 export default async function Payments() {
   const u = await requireUser();
-  if (!isFinance(u)) notFound();
+  if (!hasFinanceAccess(u)) notFound();
   const base = { companyId: u.companyId, project: projectScope(u) };
   const inc = { project: { select: { name: true } }, supplier: { select: { name: true } }, contractor: { select: { name: true } } };
   const [due, pending, paid] = await Promise.all([

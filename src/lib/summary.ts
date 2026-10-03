@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
-import { isFinance } from "./access";
+import { hasFinanceAccess } from "./access";
 import type { SessionUser } from "./auth";
 import { insightsFor } from "./insights";
 import { appUrl, sendMail } from "./mail";
@@ -20,7 +20,7 @@ export async function weeklySummary(u: SessionUser) {
     prisma.issue.groupBy({ by: ["projectId"], where: { ...scope, resolvedAt: { gte: since } }, _count: true }),
     prisma.delayLog.groupBy({ by: ["projectId"], where: { ...scope, date: { gte: since } }, _sum: { days: true } }),
     prisma.safetyIncident.groupBy({ by: ["projectId"], where: { ...scope, createdAt: { gte: since } }, _count: true }),
-    isFinance(u) ? prisma.expense.aggregate({ where: { companyId: u.companyId, projectId: { in: ids }, status: { in: ["APPROVED", "PAID"] }, date: { gte: since } }, _sum: { amount: true } }) : null,
+    hasFinanceAccess(u) ? prisma.expense.aggregate({ where: { companyId: u.companyId, projectId: { in: ids }, status: { in: ["APPROVED", "PAID"] }, date: { gte: since } }, _sum: { amount: true } }) : null,
   ]);
   const n = <T extends { projectId: string; _count?: number }>(rows: T[], id: string) => rows.find((r) => r.projectId === id)?._count ?? 0;
   const lines: string[] = [`ZUARI weekly summary — week ending ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}`, ""];

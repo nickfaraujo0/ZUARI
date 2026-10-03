@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, requireProject } from "@/lib/access";
+import { hasCap, requireProject } from "@/lib/access";
 import { addWarranty, deleteWarranty } from "@/actions/handover";
 import { ActionForm, ConfirmSubmit } from "@/components/forms";
 import { Card, CardHead, Chip, Field, inputCls, LinkButton, Stat } from "@/components/ui";
@@ -18,7 +18,7 @@ export default async function Handover({ params }: { params: Promise<{ id: strin
     prisma.issue.count({ where: { projectId: p.id, companyId: u.companyId, inspectionItemId: { not: null }, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] } } }),
     prisma.document.count({ where: { projectId: p.id, companyId: u.companyId, category: { in: ["DRAWING", "CERTIFICATE", "CONTRACT"] } } }),
   ]);
-  const today = startOfToday(), canEdit = isManager(u), n = (s: string) => insp.find((i) => i.status === s)?._count ?? 0;
+  const today = startOfToday(), canEdit = hasCap(u, "manage_operations"), n = (s: string) => insp.find((i) => i.status === s)?._count ?? 0;
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4"><Stat label="Inspections passed" value={n("PASSED")} sub={`${n("FAILED")} failed · ${n("OPEN")} open`} /><Stat label="Open snags" value={snags} tone={snags ? "amber" : undefined} sub="from inspections" /><Stat label="Drawings & certificates" value={docs} /><Stat label="Warranties" value={warranties.length} /></div>

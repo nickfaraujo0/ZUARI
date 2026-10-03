@@ -1,5 +1,6 @@
 // Route sweep (read-only, demo data): every page loads for each role with no errors; forbidden pages are blocked.
 import { chromium } from "playwright";
+import { isNotFound } from "./lib.mjs";
 const BASE = process.env.BASE ?? "http://localhost:3100", SHOTS = process.argv[2];
 const PW = "zuari-demo-2026";
 const browser = await chromium.launch({ channel: "chrome" });
@@ -16,7 +17,7 @@ async function visit({ p, errs }, path, { expect = 200, shot, text } = {}) {
   let r; try { r = await p.goto(BASE + path, { waitUntil: "load", timeout: 60000 }); await p.waitForTimeout(500); } catch (e) { bad++; return void console.log("✗", path, "→ page did not load:", String(e.message).split("\n")[0]); } const url = new URL(p.url()).pathname;
   const body = await p.locator("body").innerText();
   let why = "";
-  if (expect === "redirect" ? url === path : r.status() !== expect) why = `status ${r.status()} at ${url}`;
+  if (expect === "redirect" ? url === path : expect === 404 ? !(await isNotFound(p, r)) : r.status() !== expect) why = `status ${r.status()} at ${url}`;
   else if (/Application error|Something went wrong|Unhandled Runtime Error/.test(body)) why = "error text on page";
   else if (text && !body.toLowerCase().includes(text.toLowerCase())) why = `missing "${text}"`;
   else if (errs.length && expect !== 404) why = "console: " + errs[0];

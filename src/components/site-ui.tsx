@@ -31,7 +31,7 @@ export function TaskCard({ t, showProject, loc = "en" }: { t: T; showProject?: b
         <Chip tone={TASK_TONE[t.status]}>{tr(TASK_STATUS[t.status])}</Chip>
       </div>
       <div className="mt-3 flex items-center gap-3"><Progress value={t.progress} thin className="flex-1" /><span className="text-xs tabular-nums text-muted">{t.progress}%</span></div>
-      <p className={cn("mt-2 text-sm", late ? "font-medium text-red-700" : "text-muted")}>{dueLabelT(tr, t.dueDate)}</p>
+      <p className={cn("mt-2 text-sm", late ? "font-medium text-red-700" : "text-muted")}>{dueLabelT(tr, t.dueDate, t.status === "COMPLETED" || t.status === "VERIFIED")}</p>
     </Link>
   );
 }

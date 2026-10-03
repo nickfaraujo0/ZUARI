@@ -30,7 +30,7 @@ export default async function SiteTask({ params }: { params: Promise<{ id: strin
         </div>
         <div className="rounded-2xl border border-line bg-white p-4">
           <div className="flex items-center gap-3"><Progress value={t.progress} className="flex-1" /><span className="font-semibold tabular-nums">{t.progress}%</span></div>
-          <p className="mt-3 text-sm text-muted">{dueLabelT(tr, t.dueDate)}{t.dueDate ? ` · ${fmtDate(t.dueDate)}` : ""}</p>
+          <p className="mt-3 text-sm text-muted">{dueLabelT(tr, t.dueDate, t.status === "COMPLETED" || t.status === "VERIFIED")}{t.dueDate ? ` · ${fmtDate(t.dueDate)}` : ""}</p>
         </div>
         {t.description && <p className="whitespace-pre-line text-[15px] leading-relaxed text-charcoal/85">{t.description}</p>}
         <Link href={`/site/add-progress?project=${t.projectId}&task=${t.id}`} className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-river text-base font-semibold text-ivory active:scale-[.98]"><Camera className="size-5" />{tr("Update this task")}</Link>

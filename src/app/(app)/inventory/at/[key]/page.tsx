@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, isManager } from "@/lib/access";
+import { hasCap, hasFinanceAccess } from "@/lib/access";
 import { INV_KIND, stockMap } from "@/lib/inventory";
 import { Card, CardHead, Chip, PageHeader, Stat } from "@/components/ui";
 import { fmtDate, formatINR, num } from "@/lib/utils";
@@ -11,7 +11,7 @@ export const metadata = { title: "Location stock" };
 
 export default async function AtLocation({ params }: { params: Promise<{ key: string }> }) {
   const u = await requireUser();
-  if (!isManager(u) && u.role !== "ACCOUNTANT") notFound();
+  if (!hasCap(u, "manage_operations") && !hasFinanceAccess(u)) notFound();
   const [t, id] = (await params).key.split("-");
   if (!id || (t !== "w" && t !== "p")) notFound();
   const place = t === "w" ? await prisma.warehouse.findFirst({ where: { id, companyId: u.companyId } }) : await prisma.project.findFirst({ where: { id, companyId: u.companyId } });
@@ -24,7 +24,7 @@ export default async function AtLocation({ params }: { params: Promise<{ key: st
   return (
     <>
       <PageHeader title={place.name} sub={t === "w" ? `Warehouse${"address" in place && place.address ? ` · ${place.address}` : ""}` : "Site"} actions={<><Link href={`/inventory/transfers?at=${t}:${id}`} className="rounded-lg border border-line bg-white px-3 py-2 text-sm">Transfers here</Link><Link href="/inventory" className="text-sm text-river hover:underline">← Inventory</Link></>} />
-      <div className="mb-6 grid max-w-2xl grid-cols-3 gap-4"><Stat label="Item types" value={held.length} /><Stat label="Units" value={num(held.reduce((s, x) => s + x.q, 0))} />{isFinance(u) && value ? <Stat label="Est. value" value={formatINR(value)} /> : <span />}</div>
+      <div className="mb-6 grid max-w-2xl grid-cols-3 gap-4"><Stat label="Item types" value={held.length} /><Stat label="Units" value={num(held.reduce((s, x) => s + x.q, 0))} />{hasFinanceAccess(u) && value ? <Stat label="Est. value" value={formatINR(value)} /> : <span />}</div>
       <div className="grid gap-6 xl:grid-cols-[400px_minmax(0,1fr)]">
         <Card><CardHead title="Stock here now" /><ul className="divide-y divide-line/70 border-t border-line/70">{held.map(({ i, q }) => <li key={i.id}><Link href={`/inventory/items/${i.id}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-stone-50"><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{i.name}</span><span className="text-xs text-muted">{i.category}</span></span><span className="font-semibold tabular-nums">{num(q)} <span className="text-xs font-normal text-muted">{i.unit}</span></span></Link></li>)}{!held.length && <li className="px-5 py-6 text-sm text-muted">Nothing is stored here.</li>}</ul></Card>
         <Card><CardHead title="Movements at this location" sub="By the date they happened" />

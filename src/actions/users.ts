@@ -1,10 +1,11 @@
 "use server";
 import { randomBytes } from "node:crypto";
+import { clearLoginLimits } from "@/lib/login";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, cuid, obj } from "@/lib/action";
-import { assertDirector, assertManager, assertProject, isDirector, projectScope, UserError } from "@/lib/access";
+import { assertCap, assertProject, isDirector, projectScope, UserError } from "@/lib/access";
 import { hashPassword } from "@/lib/auth";
 import { phoneKey } from "@/lib/phone";
 import { logActivity, notify } from "@/lib/services";
@@ -12,7 +13,7 @@ import { ROLE_LABEL } from "@/lib/utils";
 import { isSiteRole } from "@/lib/roles";
 
 export const createUser = action(async (u, fd) => {
-  assertManager(u);
+  assertCap(u, "add_team_members", "Only people with Add people & reset passwords can do that.");
   const d = z.object({
     name: z.string().min(2, "Name is required").max(80),
     email: z.string().email("Enter a valid email address").transform((s) => s.toLowerCase()),
@@ -42,7 +43,7 @@ export const createUser = action(async (u, fd) => {
 
 /** Managers issue a fresh temporary password (there is no email delivery in the MVP). Directors: anyone; PMs: supervisors on their projects. */
 export const resetPassword = action(async (u, fd) => {
-  assertManager(u);
+  assertCap(u, "add_team_members", "Only people with Add people & reset passwords can do that.");
   const { userId } = z.object({ userId: cuid("Person") }).parse(obj(fd));
   const target = await prisma.user.findFirst({ where: { id: userId, companyId: u.companyId } });
   if (!target || target.id === u.id) throw new UserError("Person not found.");
@@ -50,11 +51,12 @@ export const resetPassword = action(async (u, fd) => {
     throw new UserError("You can only reset passwords for site staff on your projects.");
   const password = `Zu-${randomBytes(4).toString("hex")}`;
   await prisma.user.update({ where: { id: target.id }, data: { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 }, failedLogins: 0, lockedUntil: null } });
+  await clearLoginLimits(target.id);
   return { message: `Temporary password for ${target.name}: ${password} — share it securely and ask them to change it under Profile.` };
 });
 
 export const setUserActive = action(async (u, fd) => {
-  assertDirector(u);
+  assertCap(u, "deactivate_accounts", "Only people with Deactivate / reactivate accounts can do that.");
   const d = z.object({ userId: cuid("Person"), active: z.enum(["true", "false"]) }).parse(obj(fd));
   const target = await prisma.user.findFirst({ where: { id: d.userId, companyId: u.companyId } });
   if (!target || target.id === u.id) throw new UserError("You can't change your own access.");

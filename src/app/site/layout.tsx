@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { syncOverdueNotifications } from "@/lib/services";
@@ -6,6 +7,7 @@ import { RegisterSW } from "@/components/register-sw";
 import { I18nProvider } from "@/components/i18n";
 import { SyncStatus } from "@/components/sync-status";
 import { SiteNav } from "@/components/site-nav";
+import { Toaster } from "@/components/toast";
 
 export const metadata = { title: { default: "ZUARI Site", template: "%s · ZUARI Site" } };
 
@@ -13,10 +15,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const u = await requireUser();
   if (u.role === "ACCOUNTANT") redirect("/dashboard"); // finance role: no site app
   await syncOverdueNotifications(u);
+  const inApp = ((await headers()).get("user-agent") ?? "").includes("ZuariApp"); // the phone app supplies its own tab bar
   const unread = await prisma.notification.count({ where: { userId: u.id, readAt: null } });
   return (
-    <div className="min-h-dvh bg-stone-200/50">
-      <div className="relative mx-auto min-h-dvh max-w-[480px] bg-ivory pb-28 shadow-xl"><I18nProvider locale={u.locale}>{children}<RegisterSW /><SyncStatus userId={u.id} /><SiteNav unread={unread} /></I18nProvider></div>
+    <div className="tap-feedback min-h-dvh bg-stone-200/50">
+      <div className={`relative mx-auto min-h-dvh max-w-[480px] bg-ivory shadow-xl ${inApp ? "pb-6" : "pb-28"}`}><I18nProvider locale={u.locale}>{children}<RegisterSW /><SyncStatus userId={u.id} /><Toaster />{!inApp && <SiteNav unread={unread} />}</I18nProvider></div>
     </div>
   );
 }

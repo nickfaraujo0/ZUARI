@@ -6,6 +6,7 @@ import { prisma } from "./db";
 import { getUser, type SessionUser } from "./auth";
 import { UserError } from "./errors";
 import { isSiteRole } from "./roles";
+import { CAP_LABEL, DEFAULT_CAPS, type Capability, isCapability } from "./permissions";
 export { UserError };
 
 /*
@@ -18,13 +19,33 @@ export { UserError };
  *  CONTRACTOR       mobile; external: assigned tasks and own photos only, no internal documents
  */
 type U = Pick<SessionUser, "role">;
+// Structural: who a person IS, used for data scoping and the site/office app shell. Not affected by custom roles.
 export const isDirector = (u: U) => u.role === "DIRECTOR";
 export const isManager = (u: U) => u.role === "DIRECTOR" || u.role === "PROJECT_MANAGER";
 export const isFinance = (u: U) => u.role === "DIRECTOR" || u.role === "ACCOUNTANT";
 export const isSite = (u: U) => isSiteRole(u.role);
-export const canUploadDocs = (u: U) => isManager(u) || u.role === "SITE_ENGINEER";
+// Capability-driven: what a person may DO. A custom role can grant or withhold these independent of the above.
+export const canUploadDocs = (u: CapU) => hasCap(u, "upload_documents");
 const seesWholeCompany = (u: U) => u.role === "DIRECTOR" || u.role === "ACCOUNTANT";
 const seesAllTasks = (u: U) => isManager(u) || u.role === "ACCOUNTANT" || u.role === "SITE_ENGINEER";
+
+/*
+ * Capabilities (see lib/permissions.ts for the catalogue).
+ * A custom role, when assigned, REPLACES its holder's default capability set — it doesn't add to it.
+ * Its base role still decides the app shell (site vs office) and data scoping above: that's structural,
+ * not something a custom role can grant. Capabilities only decide which actions and pages they can reach.
+ */
+type CapU = Pick<SessionUser, "role"> & { customRole?: { permissions: string[] } | null };
+export function capsOf(u: CapU): Set<Capability> {
+  const list = u.customRole ? u.customRole.permissions.filter(isCapability) : DEFAULT_CAPS[u.role as keyof typeof DEFAULT_CAPS];
+  return new Set(list);
+}
+export const hasCap = (u: CapU, cap: Capability) => capsOf(u).has(cap);
+export function assertCap(u: CapU, cap: Capability, message?: string) {
+  if (!hasCap(u, cap)) throw new UserError(message ?? `You don't have permission to do that (needs "${CAP_LABEL[cap]}").`);
+}
+/** True for anyone who can see or touch project finances at all (budget, expenses, or payments). */
+export const hasFinanceAccess = (u: CapU) => hasCap(u, "manage_budget") || hasCap(u, "record_expenses") || hasCap(u, "record_payments");
 
 /** Every project query must go through this: tenant + membership. */
 export const projectScope = (u: SessionUser): Prisma.ProjectWhereInput => ({
@@ -66,21 +87,15 @@ export async function assertProject(u: SessionUser, id: string) {
   if (!p) throw new UserError("You don't have access to that project.");
   return p;
 }
+/** Day-to-day operations: projects, tasks, workforce, materials, procurement, inventory, documents, safety, inspections. */
 export function assertManager(u: SessionUser) {
-  if (!isManager(u)) throw new UserError("Only directors and project managers can do that.");
+  assertCap(u, "manage_operations", "You don't have permission to manage operations.");
 }
-export function assertDirector(u: SessionUser) {
-  if (!isDirector(u)) throw new UserError("Only directors can do that.");
-}
-export function assertFinance(u: SessionUser) {
-  if (!isFinance(u)) throw new UserError("Only directors and accountants can do that.");
-}
-
-/** Site activity (capture, attendance, stock) is for managers and site roles; accountants are finance-only. */
+/** Site activity (capture, attendance, stock) is for anyone with that capability; accountants lack it by default. */
 export function assertOperations(u: SessionUser) {
-  if (u.role === "ACCOUNTANT") throw new UserError("Accountants can't record site activity.");
+  assertCap(u, "record_site_activity", "You don't have permission to record site activity.");
 }
-/** Pages that only managers use: everyone else gets a 404 (nav hides them too). */
-export function requireManagerPage(u: SessionUser) {
-  if (!isManager(u)) notFound();
+/** Pages that only operations managers use: everyone else gets a 404 (nav hides them too). */
+export function requireManagerPage(u: SessionUser, cap: Capability = "manage_operations") {
+  if (!hasCap(u, cap)) notFound();
 }

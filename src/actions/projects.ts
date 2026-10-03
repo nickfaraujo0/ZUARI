@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, cuid, dateStr, obj, optId } from "@/lib/action";
-import { assertDirector, assertManager, assertProject, isDirector, UserError } from "@/lib/access";
+import { assertCap, assertManager, assertProject, isDirector, UserError } from "@/lib/access";
 import { logActivity, nextProjectCode, notify, recomputeProgress } from "@/lib/services";
 import { parseDate } from "@/lib/utils";
 import { isSiteRole } from "@/lib/roles";
@@ -27,7 +27,7 @@ const projectFields = z.object({
 });
 
 export const createProject = action(async (u, fd) => {
-  assertDirector(u);
+  assertCap(u, "create_projects", "Only people with Create new projects can do that.");
   const d = projectFields.parse(obj(fd));
   const start = parseDate(d.startDate)!, end = parseDate(d.expectedEnd)!;
   if (end <= start) throw new UserError("Expected completion must be after the start date.");

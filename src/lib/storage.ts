@@ -1,12 +1,66 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { UserError } from "./errors";
 
+/**
+ * Where files live. With S3_BUCKET set, everything goes to an S3-compatible bucket (AWS S3, Cloudflare R2,
+ * Backblaze B2, MinIO). Without it, files go to UPLOAD_DIR on local disk, which is fine for development and a
+ * single server with a persistent volume. The key layout is identical, so you can copy a folder into a bucket.
+ */
 const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR ?? "./uploads");
+const BUCKET = process.env.S3_BUCKET;
+export const storageDriver = BUCKET ? "s3" : "local";
 export const MAX_PHOTO = 10 * 1024 * 1024;
 export const MAX_PHOTOS = 8;
+/** Longest edge of the list/card version generated next to every photo. */
+export const THUMB_WIDTH = 800;
+const thumbKey = (key: string) => `${key}.thumb.webp`;
+
+let s3: S3Client | undefined;
+const client = () => (s3 ??= new S3Client({
+  region: process.env.S3_REGION ?? "auto",
+  endpoint: process.env.S3_ENDPOINT || undefined,
+  forcePathStyle: Boolean(process.env.S3_ENDPOINT),
+  credentials: process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY
+    ? { accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY } : undefined,
+}));
+
+async function put(key: string, buf: Buffer, mime: string) {
+  if (BUCKET) { await client().send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: buf, ContentType: mime })); return; }
+  const p = safePath(key);
+  await mkdir(/*turbopackIgnore: true*/ path.dirname(p), { recursive: true });
+  await writeFile(/*turbopackIgnore: true*/ p, buf);
+}
+
+/** Streams a stored file without loading it into memory. Throws if the key does not exist. */
+export async function openStored(key: string): Promise<{ body: ReadableStream<Uint8Array>; size?: number }> {
+  if (BUCKET) {
+    const r = await client().send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+    if (!r.Body) throw new Error("empty object");
+    return { body: r.Body.transformToWebStream(), size: r.ContentLength };
+  }
+  const p = safePath(key);
+  const { size } = await stat(/*turbopackIgnore: true*/ p);
+  return { body: Readable.toWeb(createReadStream(/*turbopackIgnore: true*/ p)) as ReadableStream<Uint8Array>, size };
+}
+
+/** The card/list version of a photo, or the original for photos stored before thumbnails existed. */
+export async function openPhoto(key: string, thumb: boolean) {
+  if (thumb) { try { return await openStored(thumbKey(key)); } catch { /* no thumbnail yet: serve the original */ } }
+  return openStored(key);
+}
+
+async function makeThumb(buf: Buffer): Promise<Buffer | null> {
+  try {
+    const { default: sharp } = await import("sharp");
+    return await sharp(buf).rotate().resize({ width: THUMB_WIDTH, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
+  } catch { return null; } // a missing thumbnail must never fail an upload
+}
 
 /** Identify by magic bytes — never trust the client-supplied MIME type or filename. */
 export function sniff(b: Buffer): { mime: string; ext: string } | null {
@@ -26,17 +80,19 @@ export async function storeImage(buf: Buffer, companyId: string, projectId: stri
   if (!t) throw new UserError("Only JPEG, PNG or WebP photos are supported.");
   if (buf.length > MAX_PHOTO) throw new UserError("Each photo must be under 10 MB.");
   const key = `${companyId}/${projectId}/${randomUUID()}.${t.ext}`;
-  const p = safePath(key);
-  await mkdir(/*turbopackIgnore: true*/ path.dirname(p), { recursive: true });
-  await writeFile(/*turbopackIgnore: true*/ p, buf);
+  await put(key, buf, t.mime);
+  const thumb = await makeThumb(buf);
+  if (thumb) await put(thumbKey(key), thumb, "image/webp").catch(() => {});
   return { key, mime: t.mime, size: buf.length };
 }
-export const readImage = (key: string) => readFile(/*turbopackIgnore: true*/ safePath(key));
 
 export async function storeFiles(list: File[], companyId: string, projectId: string) {
   if (list.length > MAX_PHOTOS) throw new UserError(`You can add up to ${MAX_PHOTOS} photos at a time.`);
   const out = [];
-  for (const f of list) out.push(await storeImage(Buffer.from(await f.arrayBuffer()), companyId, projectId));
+  for (const f of list) {
+    if (f.size > MAX_PHOTO) throw new UserError("Each photo must be under 10 MB."); // before buffering it
+    out.push(await storeImage(Buffer.from(await f.arrayBuffer()), companyId, projectId));
+  }
   return out;
 }
 
@@ -65,12 +121,14 @@ export async function storeDocument(file: File, companyId: string, projectId: st
   const t = sniffDoc(buf, file.name);
   if (!t) throw new UserError("Unsupported file. Upload a PDF, image (PNG/JPG/WebP), Word, Excel or PowerPoint file.");
   const key = `${companyId}/${projectId}/docs/${randomUUID()}.${t.ext}`;
-  const p = safePath(key);
-  await mkdir(path.dirname(p), { recursive: true });
-  await writeFile(p, buf);
+  await put(key, buf, t.mime);
   return { key, mime: t.mime, size: buf.length, filename: cleanName(file.name) };
 }
 export async function removeFiles(keys: string[]) {
-  const { unlink } = await import("node:fs/promises");
-  await Promise.all(keys.map((k) => unlink(/*turbopackIgnore: true*/ safePath(k)).catch(() => {})));
+  const one = async (k: string) => {
+    if (BUCKET) { await client().send(new DeleteObjectCommand({ Bucket: BUCKET, Key: k })); return; }
+    await unlink(/*turbopackIgnore: true*/ safePath(k));
+  };
+  // Thumbnails sit next to photos; documents have none, so a failed delete of a missing one is expected.
+  await Promise.all(keys.flatMap((k) => [one(k).catch(() => {}), one(thumbKey(k)).catch(() => {})]));
 }

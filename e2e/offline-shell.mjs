@@ -20,7 +20,7 @@ try {
   await step("Offline: Home and the capture form open from cache and are interactive", async () => {
     await p.goto(`${BASE}/site/add-progress`); await p.waitForTimeout(800); // one controlled visit
     await ctx.setOffline(true);
-    await p.goto(`${BASE}/site`); await see(p, "Good ");
+    await p.goto(`${BASE}/site`); await see(p, /Good |Hello/);
     await p.goto(`${BASE}/site/add-progress`); await see(p, "Take photo");
     await p.fill("textarea", "offline shell check");
     await p.getByRole("button", { name: "Save to send later" }).waitFor({ timeout: 8000 }); // only appears once React has hydrated and seen offline

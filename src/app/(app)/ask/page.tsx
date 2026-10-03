@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { isManager } from "@/lib/access";
+import { hasCap, hasFinanceAccess } from "@/lib/access";
 import { emailWeeklySummary } from "@/actions/ask";
 import { aiEnabled } from "@/lib/ask";
 import { insightsFor } from "@/lib/insights";
@@ -15,13 +15,13 @@ export const metadata = { title: "Ask ZUARI" };
 
 export default async function Ask() {
   const u = await requireUser();
-  if (!isManager(u) && u.role !== "ACCOUNTANT") notFound();
+  if (!hasCap(u, "manage_operations") && !hasFinanceAccess(u)) notFound();
   const [ins, summary] = await Promise.all([insightsFor(u), weeklySummary(u)]);
   const needs = ins.filter((i) => i.level === "AT_RISK" || i.level === "DELAYED" || i.factors.length);
   return (
     <>
       <PageHeader title="Ask ZUARI" sub={aiEnabled() ? "Ask questions in plain language. Answers use only data you can see, with links to the records." : "Project health explained from your data. Add an ANTHROPIC_API_KEY to enable free-form questions."} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-6">
           <AskBox />
           <Card>

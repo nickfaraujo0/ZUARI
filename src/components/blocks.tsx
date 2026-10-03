@@ -20,7 +20,7 @@ export function ActivityFeed({ items, showProject, empty = "No activity yet." }:
             <p className="text-sm font-medium leading-snug">{a.message}</p>
             {(a.detail || (showProject && a.project)) && (
               <p className="truncate text-xs text-muted">
-                {a.detail}{a.detail && showProject && a.project ? " · " : ""}
+                {a.detail ? a.detail.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_m, y, mo, d) => fmtShort(new Date(`${y}-${mo}-${d}T00:00:00+05:30`))) : null}{a.detail && showProject && a.project ? " · " : ""}
                 {showProject && a.project && <Link href={`/projects/${a.project.id}`} className="hover:underline">{a.project.name}</Link>}
               </p>
             )}

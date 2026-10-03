@@ -20,7 +20,7 @@ export default async function DrawingPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHeader title={doc.title} sub={`${doc.project.name} · ${DOC_CATEGORY[doc.category]} · v${doc.currentVersion}`} actions={<><Link href={`/projects/${doc.projectId}/documents`} className="text-sm text-river hover:underline">← Documents</Link><a href={`/api/documents/${v.id}`} target="_blank" rel="noreferrer" className="rounded-lg border border-line bg-white px-3 py-2 text-sm">Open file</a></>} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         {image ? <PinViewer documentId={doc.id} src={`/api/documents/${v.id}`} canPin={u.role !== "ACCOUNTANT"} issuesHref={`/projects/${doc.projectId}/issues`} pins={pins.map((i) => ({ id: i.id, x: i.pinX!, y: i.pinY!, title: i.title, severity: i.severity, status: i.status }))} />
           : <Card className="p-6 text-sm text-muted">Pinning works on image drawings (PNG, JPG, WebP). This file is a {v?.mime.split("/")[1]?.toUpperCase()} — open it, or upload an image export of the drawing as a new version.</Card>}
         <Card><CardHead title={`Pinned issues (${issues.length})`} sub={older ? `${older} pinned on earlier versions` : undefined} />

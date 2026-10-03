@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, isManager, issueScope, projectScope, taskScope } from "@/lib/access";
+import { hasCap, hasFinanceAccess, issueScope, projectScope, taskScope } from "@/lib/access";
 import { Card, PageHeader, Select } from "@/components/ui";
 import { addDays, cn, dayKey, monthKey, startOfToday } from "@/lib/utils";
 
@@ -27,10 +27,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     prisma.task.findMany({ where: { ...taskScope(u), projectId: { in: ids }, dueDate: inRange }, select: { id: true, title: true, dueDate: true, status: true, projectId: true } }),
     prisma.projectPhase.findMany({ where: { companyId: u.companyId, projectId: { in: ids }, endDate: inRange }, include: { project: { select: { name: true } } } }),
     prisma.issue.findMany({ where: { ...issueScope(u), projectId: { in: ids }, dueDate: inRange, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] } }, select: { id: true, title: true, dueDate: true, projectId: true } }),
-    isManager(u) || isFinance(u) ? prisma.purchaseOrder.findMany({ where: { companyId: u.companyId, projectId: { in: ids }, expectedDate: inRange, status: { in: ["APPROVED", "ORDERED"] } }, include: { supplier: { select: { name: true } } } }) : [],
+    hasCap(u, "manage_operations") || hasFinanceAccess(u) ? prisma.purchaseOrder.findMany({ where: { companyId: u.companyId, projectId: { in: ids }, expectedDate: inRange, status: { in: ["APPROVED", "ORDERED"] } }, include: { supplier: { select: { name: true } } } }) : [],
   ]);
   const ev: Ev[] = [
-    ...tasks.map((t) => ({ day: dayKey(t.dueDate!), label: `${t.status === "COMPLETED" || t.status === "VERIFIED" ? "✓ " : ""}${t.title}`, href: isManager(u) ? `/projects/${t.projectId}/tasks/${t.id}` : `/projects/${t.projectId}/tasks`, kind: "task" as const })),
+    ...tasks.map((t) => ({ day: dayKey(t.dueDate!), label: `${t.status === "COMPLETED" || t.status === "VERIFIED" ? "✓ " : ""}${t.title}`, href: hasCap(u, "manage_operations") ? `/projects/${t.projectId}/tasks/${t.id}` : `/projects/${t.projectId}/tasks`, kind: "task" as const })),
     ...phases.map((p) => ({ day: dayKey(p.endDate), label: `${p.project.name}: ${p.name} ends`, href: `/projects/${p.projectId}/timeline`, kind: "phase" as const })),
     ...issues.map((i) => ({ day: dayKey(i.dueDate!), label: i.title, href: `/projects/${i.projectId}/issues`, kind: "issue" as const })),
     ...pos.map((o) => ({ day: dayKey(o.expectedDate!), label: `${o.number} · ${o.supplier.name}`, href: `/procurement/${o.id}`, kind: "po" as const })),

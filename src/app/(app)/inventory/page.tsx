@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Boxes } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, isManager, projectScope } from "@/lib/access";
+import { hasCap, hasFinanceAccess, projectScope } from "@/lib/access";
 import { INV_CATEGORIES, stockMap } from "@/lib/inventory";
 import { CountForm, ReceiveForm, TransferForm, WriteOffForm } from "@/components/inventory-forms";
 import { Card, CardHead, EmptyState, inputCls, LinkButton, PageHeader, Stat } from "@/components/ui";
@@ -14,8 +14,9 @@ export const metadata = { title: "Inventory" };
 
 export default async function Inventory({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
   const u = await requireUser();
-  if (!isManager(u) && u.role !== "ACCOUNTANT") notFound();
-  const sp = await searchParams, canEdit = isManager(u), fin = isFinance(u);
+  const canEdit = hasCap(u, "manage_operations"), fin = hasFinanceAccess(u);
+  if (!canEdit && !fin) notFound();
+  const sp = await searchParams;
   const [warehouses, projects, items, stock, recent] = await Promise.all([
     prisma.warehouse.findMany({ where: { companyId: u.companyId }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
     prisma.project.findMany({ where: projectScope(u), select: { id: true, name: true, status: true }, orderBy: { name: "asc" } }),
@@ -37,11 +38,11 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="Inventory" sub="Tools, scaffolding and equipment across your warehouses and sites." actions={<><LinkButton href="/inventory/transfers" variant="secondary">Transfer log</LinkButton>{canEdit && <LinkButton href="/inventory/manage" variant="secondary">Items & warehouses</LinkButton>}</>} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5"><Stat label="Item types" value={types} sub={`${all.length} in catalogue`} /><Stat label="Units in stock" value={num(units)} /><Stat label="Warehouses" value={warehouses.filter((w) => w.active).length} /><Stat label="Sites holding equipment" value={sitesHolding} />{fin ? <Stat label="Est. value" value={value ? formatINR(value) : "—"} sub="where unit cost is set" /> : <span />}</div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-6">
           <Card>
             <CardHead title="Where everything is" sub="Units at each warehouse and site" />
-            <form className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-3"><input name="q" defaultValue={sp.q} placeholder="Search items…" className={`${inputCls} h-9 w-56`} /><select name="category" defaultValue={sp.category ?? ""} className={`${inputCls} h-9 w-48`}><option value="">All categories</option>{INV_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select><button className="h-9 rounded-lg bg-river px-4 text-sm font-medium text-ivory">Filter</button></form>
+            <form className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-3"><input name="q" defaultValue={sp.q} placeholder="Search items…" className={`${inputCls} h-9 w-56!`} /><select name="category" defaultValue={sp.category ?? ""} className={`${inputCls} h-9 w-48!`}><option value="">All categories</option>{INV_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select><button className="h-9 rounded-lg bg-river px-4 text-sm font-medium text-ivory">Filter</button></form>
             {!items.length ? <EmptyState icon={<Boxes className="size-5" />} title="No items yet" body={canEdit ? "Add your tools and equipment under Items & warehouses, then record stock arriving at a warehouse." : undefined} action={canEdit ? <LinkButton href="/inventory/manage">Add items</LinkButton> : undefined} /> : (
               <div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 320 + cols.length * 96 }}>
                 <thead><tr className="border-y border-line bg-stone-50/60 text-left text-[11px] uppercase tracking-wider text-muted"><th className="px-5 py-2.5 font-medium">Item</th>{cols.map((c) => <th key={c.key} className="px-2 text-right font-medium"><Link href={c.href} className={cn("block max-w-[110px] truncate hover:underline", c.site ? "text-teal" : "text-river")} title={c.name}>{c.name}</Link></th>)}<th className="px-5 text-right font-medium">Total</th></tr></thead>

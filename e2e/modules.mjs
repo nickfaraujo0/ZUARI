@@ -1,6 +1,7 @@
 // Phase-2 modules end to end: settings, contractors/suppliers, roles, workforce, materials → procurement → finance,
 // documents (versions + audiences), location filters, role scoping, and cross-tenant isolation.
 import { chromium } from "playwright";
+import { isNotFound } from "./lib.mjs";
 const BASE = process.env.BASE ?? "http://localhost:3100";
 const run = Date.now().toString(36);
 const results = [];
@@ -111,7 +112,7 @@ try {
     await d.goto(`${BASE}/projects/${pid}/photos?block=zzz`); await see(d, "No photos found");
   });
   await step("Daily site report assembles workforce, materials, notes and photos automatically", async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString("en-CA");
     await d.goto(`${BASE}/reports/daily?project=${pid}&date=${today}`); await see(d, "Daily Site Report"); await see(d, "1.5"); await see(d, "worker-days"); await see(d, "Tower 1, Floor 3, Lobby"); await see(d, "Cement"); await see(d, "Photos (1)");
   });
   await step("Role scoping: contractor sees only assigned tasks and only own photos; engineer sees all work", async () => {
@@ -129,7 +130,7 @@ try {
   });
   await step("Tenant isolation for the new modules (other company gets 404s)", async () => {
     const other = await mk(); await login(other, "meera.kamat@konkanbuilders.demo", "zuari-demo-2026"); await other.waitForURL("**/dashboard");
-    for (const path of [`/procurement/${poId}`, `/projects/${pid}/documents`, `/projects/${pid}/edit`]) { const r = await other.goto(BASE + path); if (r.status() !== 404) throw new Error(`${path} → ${r.status()}`); }
+    for (const path of [`/procurement/${poId}`, `/projects/${pid}/documents`, `/projects/${pid}/edit`]) { const r = await other.goto(BASE + path); if (!(await isNotFound(other, r))) throw new Error(`${path} → ${r.status()}`); }
     await other.goto(`${BASE}/budget`); await gone(other, `Modules Villa ${run}`); await other.goto(`${BASE}/suppliers`); await gone(other, "Test Cement Co");
     await other.goto(`${BASE}/workforce`); await gone(other, "Worker One");
   });

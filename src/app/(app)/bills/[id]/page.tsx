@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isDirector, isFinance, isManager, projectScope } from "@/lib/access";
+import { hasCap, hasFinanceAccess, projectScope } from "@/lib/access";
 import { billTotals } from "@/lib/bills";
 import { certifyBill, deleteBill, invoiceBill, reopenBill, submitBill } from "@/actions/bills";
 import { ActionForm, ConfirmSubmit } from "@/components/forms";
@@ -19,7 +19,7 @@ function Act({ id, action, label, tone = "primary" }: { id: string; action: type
 export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
   const b = await prisma.rABill.findFirst({ where: { id: (await params).id, companyId: u.companyId, project: projectScope(u) }, include: { lines: true, contractor: true, project: { select: { name: true, code: true } }, expense: { select: { id: true, status: true } } } });
-  if (!b || (!isManager(u) && !isFinance(u))) notFound();
+  if (!b || (!hasCap(u, "manage_operations") && !hasFinanceAccess(u))) notFound();
   const t = billTotals(b.lines.map((l) => ({ quantity: l.quantity, rate: Number(l.rate) })), b.retentionPct, b.tdsPct, b.gstPct);
   return (
     <article className="mx-auto max-w-3xl space-y-5 rounded-xl border border-line bg-white p-8 shadow-card print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
@@ -30,12 +30,12 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       <div className="ml-auto max-w-xs space-y-1.5 text-sm"><div className="flex justify-between"><span className="text-muted">Gross value</span><span className="tabular-nums">{inr(t.gross)}</span></div><div className="flex justify-between"><span className="text-muted">+ GST {b.gstPct}%</span><span className="tabular-nums">{inr(t.gst)}</span></div><div className="flex justify-between"><span className="text-muted">− Retention {b.retentionPct}%</span><span className="tabular-nums">{inr(t.retention)}</span></div><div className="flex justify-between"><span className="text-muted">− TDS {b.tdsPct}%</span><span className="tabular-nums">{inr(t.tds)}</span></div><div className="flex justify-between border-t border-charcoal/30 pt-2 text-base font-semibold"><span>Net payable</span><span className="tabular-nums">{inr(t.net)}</span></div></div>
       {b.notes && <p className="text-sm text-muted">{b.notes}</p>}
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4 print:hidden">
-        {b.status === "DRAFT" && isManager(u) && <><Act id={b.id} action={submitBill} label="Submit for certification" /><Act id={b.id} action={deleteBill} label="Delete draft" tone="danger" /></>}
-        {b.status === "SUBMITTED" && isDirector(u) && <><Act id={b.id} action={certifyBill} label="Certify bill" /><Act id={b.id} action={reopenBill} label="Send back" tone="ghost" /></>}
-        {b.status === "SUBMITTED" && !isDirector(u) && <p className="text-sm text-muted">Waiting for a Director to certify.</p>}
-        {b.status === "CERTIFIED" && isFinance(u) && <Act id={b.id} action={invoiceBill} label="Create expense for payment" />}
-        {b.status === "CERTIFIED" && isDirector(u) && <Act id={b.id} action={reopenBill} label="Send back" tone="ghost" />}
-        {b.status === "CERTIFIED" && !isFinance(u) && <p className="text-sm text-muted">Certified. Finance will raise the expense.</p>}
+        {b.status === "DRAFT" && hasCap(u, "manage_operations") && <><Act id={b.id} action={submitBill} label="Submit for certification" /><Act id={b.id} action={deleteBill} label="Delete draft" tone="danger" /></>}
+        {b.status === "SUBMITTED" && hasCap(u, "certify_bills") && <><Act id={b.id} action={certifyBill} label="Certify bill" /><Act id={b.id} action={reopenBill} label="Send back" tone="ghost" /></>}
+        {b.status === "SUBMITTED" && !hasCap(u, "certify_bills") && <p className="text-sm text-muted">Waiting to be certified.</p>}
+        {b.status === "CERTIFIED" && hasCap(u, "record_payments") && <Act id={b.id} action={invoiceBill} label="Create expense for payment" />}
+        {b.status === "CERTIFIED" && hasCap(u, "certify_bills") && <Act id={b.id} action={reopenBill} label="Send back" tone="ghost" />}
+        {b.status === "CERTIFIED" && !hasCap(u, "record_payments") && <p className="text-sm text-muted">Certified. Finance will raise the expense.</p>}
         {b.expense && <Link href="/expenses" className="text-sm text-river underline">Expense: {b.expense.status.toLowerCase()} →</Link>}
         <Link href="/bills" className="ml-auto text-sm text-muted hover:underline">← All bills</Link>
       </div>

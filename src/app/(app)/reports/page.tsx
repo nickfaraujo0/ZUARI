@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, projectScope } from "@/lib/access";
+import { hasCap, projectScope } from "@/lib/access";
 import { Card, Field, inputCls, PageHeader, Select } from "@/components/ui";
 import { addDays, fmtDay, startOfToday, toInputDate } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ export const metadata = { title: "Reports" };
 
 export default async function Reports({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
   const u = await requireUser();
-  if (!isManager(u)) notFound();
+  if (!hasCap(u, "manage_operations")) notFound();
   const projects = await prisma.project.findMany({ where: projectScope(u), select: { id: true, name: true }, orderBy: { name: "asc" } });
   const sp = await searchParams;
   const pid = projects.find((p) => p.id === sp.project)?.id ?? projects[0]?.id;

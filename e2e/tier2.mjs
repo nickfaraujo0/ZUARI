@@ -63,7 +63,7 @@ try {
     await d.click('button:has-text("Create draft bill")'); await d.waitForURL(/\/bills\/c/); billId = d.url().split("/").pop();
     await see(d, "₹20,000"); await see(d, "₹3,600"); await see(d, "₹1,000"); await see(d, "₹200"); await see(d, "₹22,400");
     await d.click('button:has-text("Submit for certification")'); await see(d, "Certify bill");
-    await acc.goto(`${BASE}/bills/${billId}`); await see(acc, "Waiting for a Director to certify"); await gone(acc, "Certify bill");
+    await acc.goto(`${BASE}/bills/${billId}`); await see(acc, "Waiting to be certified"); await gone(acc, "Certify bill");
     await d.click('button:has-text("Certify bill")'); await see(d, "Create expense for payment"); await d.click('button:has-text("Create expense for payment")'); await see(d, "Expense: pending");
     await d.goto(`${BASE}/expenses?status=PENDING`); await see(d, "RA bill RA-"); await d.getByRole("button", { name: "Approve" }).first().click(); await d.waitForTimeout(900);
     await acc.goto(`${BASE}/payments`); await acc.click('button:has-text("Mark paid")'); await see(acc, "Nothing is waiting for payment");

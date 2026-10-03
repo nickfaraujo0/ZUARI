@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Truck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, projectScope } from "@/lib/access";
+import { hasCap, projectScope } from "@/lib/access";
 import { createPO } from "@/actions/procurement";
 import { ActionForm } from "@/components/forms";
 import { Card, CardHead, Chip, EmptyState, Field, inputCls, PageHeader, Select } from "@/components/ui";
@@ -13,7 +13,7 @@ export const metadata = { title: "Procurement" };
 export default async function Procurement({ searchParams }: { searchParams: Promise<{ status?: string; fromRequest?: string }> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const canEdit = isManager(u);
+  const canEdit = hasCap(u, "manage_operations");
   const st = sp.status && sp.status in PO_STATUS ? (sp.status as keyof typeof PO_STATUS) : undefined;
   const [orders, projects, suppliers, materials, req] = await Promise.all([
     prisma.purchaseOrder.findMany({ where: { companyId: u.companyId, project: projectScope(u), ...(st ? { status: st } : {}) }, include: { project: { select: { name: true } }, supplier: { select: { name: true } }, lines: true }, orderBy: { createdAt: "desc" }, take: 100 }),

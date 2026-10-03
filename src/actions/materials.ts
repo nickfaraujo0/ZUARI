@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, cuid, obj, optId } from "@/lib/action";
-import { assertManager, assertOperations, assertProject, isManager, UserError } from "@/lib/access";
+import { assertManager, assertOperations, assertProject, hasCap, UserError } from "@/lib/access";
 import { stockFor } from "@/lib/materials";
 import { logActivity, notify, projectStewards } from "@/lib/services";
 import { parseDate, TXN } from "@/lib/utils";
@@ -32,7 +32,7 @@ export const logMaterial = action(async (u, fd) => {
   if (u.role === "CONTRACTOR") throw new UserError("Contractors can't update stock.");
   const d = z.object({ projectId: cuid("Project"), materialId: cuid("Material"), type: z.enum(["RECEIVED", "CONSUMED", "ADJUSTMENT"]), quantity: z.coerce.number({ error: "Enter a quantity" }).refine((n) => n !== 0, "Quantity can't be zero"), note: z.string().max(300).optional(), supplierId: optId }).parse(obj(fd));
   const project = await assertProject(u, d.projectId);
-  if (d.type === "ADJUSTMENT" && !isManager(u)) throw new UserError("Only managers can post stock adjustments.");
+  if (d.type === "ADJUSTMENT" && !hasCap(u, "manage_operations")) throw new UserError("Only managers can post stock adjustments.");
   if (d.type !== "ADJUSTMENT" && d.quantity < 0) throw new UserError("Quantity must be positive.");
   const mat = await prisma.material.findFirst({ where: { id: d.materialId, companyId: u.companyId, active: true } });
   if (!mat) throw new UserError("Choose a material from the catalogue.");

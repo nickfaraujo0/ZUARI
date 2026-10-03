@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, projectScope } from "@/lib/access";
+import { hasCap, projectScope } from "@/lib/access";
 import { PrintButton } from "@/components/print-button";
 import { ActionForm } from "@/components/forms";
 import { shareReportWhatsApp } from "@/actions/whatsapp";
@@ -15,7 +15,7 @@ const Empty = ({ t }: { t: string }) => <p className="text-sm text-muted">{t}</p
 
 export default async function DailyReport({ searchParams }: { searchParams: Promise<{ project?: string; date?: string }> }) {
   const u = await requireUser();
-  if (!isManager(u)) notFound();
+  if (!hasCap(u, "manage_operations")) notFound();
   const sp = await searchParams;
   const day = parseDate(sp.date);
   if (!sp.project || !day) redirect("/reports");

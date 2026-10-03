@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Receipt } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, isManager, projectScope } from "@/lib/access";
+import { hasCap, hasFinanceAccess, projectScope } from "@/lib/access";
 import { billTotals } from "@/lib/bills";
 import { createBill } from "@/actions/bills";
 import { ActionForm } from "@/components/forms";
@@ -14,9 +14,9 @@ export const metadata = { title: "Contractor bills" };
 
 export default async function Bills({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const u = await requireUser();
-  if (!isManager(u) && !isFinance(u)) notFound();
+  if (!hasCap(u, "manage_operations") && !hasFinanceAccess(u)) notFound();
   const sp = await searchParams, st = sp.status && sp.status in BILL_STATUS ? (sp.status as keyof typeof BILL_STATUS) : undefined;
-  const canCreate = isManager(u);
+  const canCreate = hasCap(u, "manage_operations");
   const [bills, projects, contractors] = await Promise.all([
     prisma.rABill.findMany({ where: { companyId: u.companyId, project: projectScope(u), ...(st ? { status: st } : {}) }, include: { project: { select: { name: true } }, contractor: { select: { name: true } }, lines: true }, orderBy: { createdAt: "desc" }, take: 100 }),
     canCreate ? prisma.project.findMany({ where: projectScope(u), select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],

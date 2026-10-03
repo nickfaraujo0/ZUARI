@@ -2,7 +2,7 @@ import { Images } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, requireProject } from "@/lib/access";
+import { hasCap, requireProject } from "@/lib/access";
 import { GroupedGallery } from "@/components/blocks";
 import { PhotoFilters, ViewToggle } from "@/components/photo-filters";
 import { Card, EmptyState } from "@/components/ui";
@@ -34,7 +34,7 @@ export default async function PhotosTab({ params, searchParams }: { params: Prom
         <ViewToggle view={view} base={`/projects/${p.id}/photos`} />
       </div>
       <PhotoFilters view={view} tasks={tasks} users={users} values={sp} />
-      {photos.length === 0 ? <Card><EmptyState icon={<Images className="size-5" />} title="No photos found" body="Progress photos captured in ZUARI Site appear here, grouped by date and activity." /></Card> : <GroupedGallery photos={photos} shareToggle={isManager(u)} groupBy={view === "journal" ? "phase" : "task"} />}
+      {photos.length === 0 ? <Card><EmptyState icon={<Images className="size-5" />} title="No photos found" body="Progress photos captured in ZUARI Site appear here, grouped by date and activity." /></Card> : <GroupedGallery photos={photos} shareToggle={hasCap(u, "manage_operations")} groupBy={view === "journal" ? "phase" : "task"} />}
     </>
   );
 }

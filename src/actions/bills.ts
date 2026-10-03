@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, cuid, dateStr, obj } from "@/lib/action";
-import { assertDirector, assertFinance, assertManager, assertProject, UserError } from "@/lib/access";
+import { assertCap, assertManager, assertProject, UserError } from "@/lib/access";
 import { billTotals } from "@/lib/bills";
 import { logActivity, notify } from "@/lib/services";
 import { inr, parseDate, startOfToday } from "@/lib/utils";
@@ -57,7 +57,7 @@ export const submitBill = action(async (u, fd) => {
   refresh();
 });
 export const certifyBill = action(async (u, fd) => {
-  assertDirector(u);
+  assertCap(u, "certify_bills", "Only people with Certify contractor bills can do that.");
   const b = await load(u, idOnly.parse(obj(fd)).id);
   if (b.status !== "SUBMITTED") throw new UserError("Only submitted bills can be certified.");
   await prisma.rABill.update({ where: { id: b.id }, data: { status: "CERTIFIED", certifiedById: u.id } });
@@ -67,7 +67,7 @@ export const certifyBill = action(async (u, fd) => {
   refresh();
 });
 export const reopenBill = action(async (u, fd) => {
-  assertDirector(u);
+  assertCap(u, "certify_bills", "Only people with Certify contractor bills can do that.");
   const b = await load(u, idOnly.parse(obj(fd)).id);
   if (b.status !== "SUBMITTED" && b.status !== "CERTIFIED") throw new UserError("This bill can't be sent back.");
   await prisma.rABill.update({ where: { id: b.id }, data: { status: "DRAFT", certifiedById: null } });
@@ -76,7 +76,7 @@ export const reopenBill = action(async (u, fd) => {
 });
 /** A certified bill becomes a pending SUBCONTRACT expense for the net payable, which then follows approval → payment. */
 export const invoiceBill = action(async (u, fd) => {
-  assertFinance(u);
+  assertCap(u, "record_payments", "Only people with Mark expenses paid, invoice bills can do that.");
   const b = await load(u, idOnly.parse(obj(fd)).id);
   if (b.status !== "CERTIFIED") throw new UserError("Only certified bills can be invoiced.");
   const t = billTotals(b.lines.map((l) => ({ quantity: l.quantity, rate: Number(l.rate) })), b.retentionPct, b.tdsPct, b.gstPct);

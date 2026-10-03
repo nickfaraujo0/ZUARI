@@ -32,7 +32,7 @@ export default async function Safety() {
     <>
       <PageHeader title="Safety" sub="Incidents, near misses, hazards and toolbox talks." actions={<Link href="/inspections" className="rounded-lg border border-line bg-white px-3 py-2 text-sm">Run a PPE check →</Link>} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5"><Stat label="Days without incident" value={days ?? "—"} sub={days == null ? "none recorded" : `since ${fmtDate(lastInc!.createdAt)}`} /><Stat label="Open reports" value={open.length} tone={open.length ? "amber" : undefined} /><Stat label="Near misses, 30 d" value={recent.filter((i) => i.kind === "NEAR_MISS").length} /><Stat label="Toolbox talks, 30 d" value={talks.filter((t) => t.date >= month).length} /><Stat label="PPE checks passed" value={ppeDone ? `${Math.round((ppePass / ppeDone) * 100)}%` : "—"} sub={`${ppeDone} completed`} /></div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
             <CardHead title="Reports" />

@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, requireProject } from "@/lib/access";
+import { hasCap, requireProject } from "@/lib/access";
 import { createPhase, deletePhase, updatePhase } from "@/actions/projects";
 import { ActionForm, ConfirmSubmit } from "@/components/forms";
 import { Card, CardHead, Field, inputCls } from "@/components/ui";
@@ -25,7 +25,7 @@ export default async function Timeline({ params }: { params: Promise<{ id: strin
   const months: Date[] = [];
   for (let d = new Date(min); d.getTime() <= max; ) { months.push(new Date(d)); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); }
   const today = startOfToday().getTime();
-  const canEdit = isManager(u);
+  const canEdit = hasCap(u, "manage_operations");
   return (
     <div className="space-y-6">
       <Card>

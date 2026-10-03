@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, cuid, dateStr, obj, optId } from "@/lib/action";
-import { assertDirector, assertFinance, assertProject, UserError } from "@/lib/access";
+import { assertCap, assertProject, UserError } from "@/lib/access";
 import { logActivity, notify } from "@/lib/services";
 import { inr, parseDate, startOfToday } from "@/lib/utils";
 
@@ -11,14 +11,14 @@ const refresh = () => revalidatePath("/", "layout");
 const CATS = ["LABOUR", "MATERIALS", "SUBCONTRACT", "EQUIPMENT", "OVERHEADS", "OTHER"] as const;
 
 export const addBudgetLine = action(async (u, fd) => {
-  assertFinance(u);
+  assertCap(u, "manage_budget", "Only people with Set project budgets can do that.");
   const d = z.object({ projectId: cuid("Project"), category: z.enum(CATS), name: z.string().min(2, "Describe the budget line").max(100), amount: z.coerce.number({ error: "Enter an amount" }).positive("Amount must be above zero").max(1e12) }).parse(obj(fd));
   const p = await assertProject(u, d.projectId);
   await prisma.budgetLine.create({ data: { companyId: u.companyId, projectId: p.id, category: d.category, name: d.name, amount: d.amount } });
   refresh(); return { message: "Budget line added" };
 });
 export const deleteBudgetLine = action(async (u, fd) => {
-  assertFinance(u);
+  assertCap(u, "manage_budget", "Only people with Set project budgets can do that.");
   const { id } = z.object({ id: cuid("Line") }).parse(obj(fd));
   const r = await prisma.budgetLine.deleteMany({ where: { id, companyId: u.companyId } });
   if (!r.count) throw new UserError("Budget line not found.");
@@ -26,7 +26,7 @@ export const deleteBudgetLine = action(async (u, fd) => {
 });
 
 export const addExpense = action(async (u, fd) => {
-  assertFinance(u);
+  assertCap(u, "record_expenses", "Only people with Record & delete expenses can do that.");
   const d = z.object({ projectId: cuid("Project"), category: z.enum(CATS), description: z.string().min(2, "Describe the expense").max(200), amount: z.coerce.number({ error: "Enter an amount" }).positive("Amount must be above zero").max(1e12), date: dateStr("Date"), invoiceNo: z.string().max(60).optional(), supplierId: optId, contractorId: optId, poId: optId }).parse(obj(fd));
   const p = await assertProject(u, d.projectId);
   if (parseDate(d.date)! > new Date(startOfToday().getTime() + 864e5)) throw new UserError("The date can't be in the future.");
@@ -42,7 +42,7 @@ export const addExpense = action(async (u, fd) => {
 
 const idOnly = z.object({ id: cuid("Expense") });
 export const approveExpense = action(async (u, fd) => {
-  assertDirector(u);
+  assertCap(u, "approve_expenses", "Only people with Approve expenses can do that.");
   const { id } = idOnly.parse(obj(fd));
   const e = await prisma.expense.findFirst({ where: { id, companyId: u.companyId, status: "PENDING" }, include: { project: { select: { name: true } } } });
   if (!e) throw new UserError("That expense was already handled.");
@@ -52,14 +52,14 @@ export const approveExpense = action(async (u, fd) => {
   refresh();
 });
 export const deleteExpense = action(async (u, fd) => {
-  assertFinance(u);
+  assertCap(u, "record_expenses", "Only people with Record & delete expenses can do that.");
   const { id } = idOnly.parse(obj(fd));
   const r = await prisma.expense.deleteMany({ where: { id, companyId: u.companyId, status: "PENDING" } });
   if (!r.count) throw new UserError("Only pending expenses can be deleted.");
   refresh();
 });
 export const payExpense = action(async (u, fd) => {
-  assertFinance(u);
+  assertCap(u, "record_payments", "Only people with Mark expenses paid, invoice bills can do that.");
   const d = idOnly.extend({ method: z.enum(["BANK_TRANSFER", "UPI", "CHEQUE", "CASH"]), reference: z.string().max(80).optional(), paidOn: dateStr("Payment date") }).parse(obj(fd));
   const e = await prisma.expense.findFirst({ where: { id: d.id, companyId: u.companyId, status: "APPROVED" }, include: { project: { select: { name: true } } } });
   if (!e) throw new UserError("Only approved expenses can be paid.");

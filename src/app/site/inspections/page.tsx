@@ -26,7 +26,7 @@ export default async function SiteInspections() {
     <>
       <SiteHeader title="Inspections" back="/site/more" />
       <div className="space-y-5 p-5">
-        <details className="rounded-2xl border border-line bg-white shadow-card"><summary className="flex h-14 cursor-pointer list-none items-center px-4 text-base font-semibold">Start an inspection</summary><div className="border-t border-line p-4"><StartInspectionForm mobile projects={projects} templates={templates} tasks={tasks} defaultProject={projects.length === 1 ? projects[0].id : undefined} /></div></details>
+        <details className="rounded-2xl border border-line bg-white shadow-card"><summary className="flex min-h-14 cursor-pointer list-none items-center px-4 text-base font-semibold">Start an inspection</summary><div className="border-t border-line p-4"><StartInspectionForm mobile projects={projects} templates={templates} tasks={tasks} defaultProject={projects.length === 1 ? projects[0].id : undefined} /></div></details>
         <ul className="space-y-3">{list.map((i) => <li key={i.id}><Link href={`/site/inspections/${i.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-card active:scale-[.99]"><span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{i.title}</span><span className="text-sm text-muted">{i.project.name} · {fmtShort(i.createdAt)}</span></span><Chip tone={INSPECTION_TONE[i.status]}>{i.status === "OPEN" ? "Open" : i.status === "PASSED" ? "Passed" : "Failed"}</Chip></Link></li>)}{!list.length && <li className="rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted">No inspections yet.</li>}</ul>
       </div>
     </>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isFinance, projectScope } from "@/lib/access";
+import { hasFinanceAccess, projectScope } from "@/lib/access";
 import { financeFor } from "@/lib/finance";
 import { addBudgetLine, deleteBudgetLine } from "@/actions/finance";
 import { ActionForm, ConfirmSubmit } from "@/components/forms";
@@ -14,7 +14,7 @@ export const metadata = { title: "Budget" };
 
 export default async function Budget({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
   const u = await requireUser();
-  if (!isFinance(u)) notFound();
+  if (!hasFinanceAccess(u)) notFound();
   const projects = await prisma.project.findMany({ where: projectScope(u), select: { id: true, name: true, budget: true, code: true }, orderBy: { name: "asc" } });
   const fin = await financeFor(u.companyId, projects);
   const sp = await searchParams;

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, cuid, obj, optDate, optId } from "@/lib/action";
-import { assertDirector, assertManager, assertProject, UserError } from "@/lib/access";
+import { assertCap, assertManager, assertProject, UserError } from "@/lib/access";
 import { logActivity, notify } from "@/lib/services";
 import { parseDate } from "@/lib/utils";
 
@@ -57,7 +57,7 @@ async function loadPO(u: { companyId: string }, id: string) {
 const idOnly = z.object({ poId: cuid("Purchase order") });
 
 export const approvePO = action(async (u, fd) => {
-  assertDirector(u);
+  assertCap(u, "approve_purchase_orders", "Only people with Approve purchase orders can do that.");
   const po = await loadPO(u, idOnly.parse(obj(fd)).poId);
   if (po.status !== "DRAFT") throw new UserError("Only draft orders can be approved.");
   await prisma.purchaseOrder.update({ where: { id: po.id }, data: { status: "APPROVED", approvedById: u.id } });

@@ -33,7 +33,7 @@ export default async function SiteHome() {
         {projects.length === 0 && <p className="rounded-2xl border border-dashed border-line bg-white p-5 text-sm text-muted">You haven&apos;t been added to a project yet. Ask your project manager to add you.</p>}
         {projects.map((p) => (
           <div key={p.id} className="relative overflow-hidden rounded-2xl bg-river text-ivory shadow-card">
-            {p.photos[0] && <Photo id={p.photos[0].id} className="absolute inset-0 size-full opacity-40" />}
+            {p.photos[0] && <Photo full id={p.photos[0].id} className="absolute inset-0 size-full opacity-40" />}
             <div className="absolute inset-0 bg-gradient-to-t from-river-deep/90 to-river-deep/20" />
             <div className="relative p-5 pt-14">
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-ivory/70">{p.location}</p>
@@ -62,7 +62,7 @@ export default async function SiteHome() {
       </section>
 
       <section className="mt-7 px-5">
-        <div className="mb-3 flex items-baseline justify-between"><h2 className="text-xs font-medium uppercase tracking-[0.18em] text-muted">{tr("Today's tasks")}</h2><Link href="/site/tasks" className="text-sm font-medium text-river">{tr("See all")}</Link></div>
+        <div className="mb-3 flex items-baseline justify-between"><h2 className="text-xs font-medium uppercase tracking-[0.18em] text-muted">{tr("Today's tasks")}</h2><Link href="/site/tasks" className="-my-3 flex min-h-11 items-center pl-4 text-sm font-medium text-river">{tr("See all")}</Link></div>
         <div className="space-y-3">
           {open.slice(0, 4).map((t) => <TaskCard key={t.id} t={t} loc={u.locale} showProject={projects.length > 1} />)}
           {open.length === 0 && <p className="rounded-2xl border border-dashed border-line bg-white p-5 text-center text-sm text-muted">{tasks.length ? tr("All caught up — nice work.") : tr("No tasks assigned to you yet.")}</p>}

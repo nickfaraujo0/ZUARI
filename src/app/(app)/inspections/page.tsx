@@ -32,7 +32,7 @@ export default async function Inspections({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Inspections" sub="Quality and safety checklists. Failed items become snags automatically." />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4"><Stat label="Pass rate" value={done ? `${Math.round((n("PASSED") / done) * 100)}%` : "—"} sub={`${done} completed`} /><Stat label="In progress" value={n("OPEN")} /><Stat label="Passed" value={n("PASSED")} /><Stat label="Failed" value={n("FAILED")} tone={n("FAILED") ? "red" : undefined} /></div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
             <CardHead title="Inspections" action={<div className="flex gap-1 text-xs">{[["", "All"], ["OPEN", "In progress"], ["PASSED", "Passed"], ["FAILED", "Failed"]].map(([k, l]) => <Link key={k} href={k ? `?status=${k}` : "?"} className={cn("rounded-full px-3 py-1", (sp.status ?? "") === k ? "bg-river text-ivory" : "text-muted hover:bg-stone-100")}>{l}</Link>)}</div>} />

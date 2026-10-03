@@ -1,6 +1,6 @@
 "use server";
 import { requireUser } from "@/lib/auth";
-import { isManager } from "@/lib/access";
+import { hasCap, hasFinanceAccess } from "@/lib/access";
 import { action } from "@/lib/action";
 import { aiEnabled, askAllowed, askModel, buildContext, type Source } from "@/lib/ask";
 import { sendMail } from "@/lib/mail";
@@ -11,10 +11,10 @@ export type Answer = { answer?: string; sources?: Source[]; error?: string; ai?:
 /** Natural-language questions over the caller's own permitted data. */
 export async function askZuari(question: string): Promise<Answer> {
   const u = await requireUser();
-  if (!isManager(u) && u.role !== "ACCOUNTANT") return { error: "Not available for your role." };
+  if (!hasCap(u, "manage_operations") && !hasFinanceAccess(u)) return { error: "Not available for your role." };
   const q = question.trim().slice(0, 500);
   if (q.length < 3) return { error: "Ask a question, for example “What is delaying Dona Paula Villa?”" };
-  if (!askAllowed(u.id)) return { error: "You've asked a lot of questions this hour. Try again shortly." };
+  if (!(await askAllowed(u.id))) return { error: "You've asked a lot of questions this hour. Try again shortly." };
   const ctx = await buildContext(u);
   if (!aiEnabled()) {
     const risky = ctx.insights.filter((i) => i.factors.length);
@@ -28,7 +28,7 @@ export async function askZuari(question: string): Promise<Answer> {
 }
 
 export const emailWeeklySummary = action(async (u) => {
-  if (!isManager(u) && u.role !== "ACCOUNTANT") throw new Error("Not available for your role.");
+  if (!hasCap(u, "manage_operations") && !hasFinanceAccess(u)) throw new Error("Not available for your role.");
   await sendMail({ to: u.email, subject: "Your ZUARI weekly summary", text: await weeklySummary(u) });
   return { message: `Summary sent to ${u.email}` };
 });

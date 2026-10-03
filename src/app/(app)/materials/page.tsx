@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Package } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isManager, projectScope, requireManagerPage } from "@/lib/access";
+import { hasCap, projectScope, requireManagerPage } from "@/lib/access";
 import { stockFor } from "@/lib/materials";
 import { createMaterial, decideRequest, updateMaterial } from "@/actions/materials";
 import { ActionForm } from "@/components/forms";
@@ -16,7 +16,7 @@ export default async function Materials({ searchParams }: { searchParams: Promis
   const u = await requireUser();
   requireManagerPage(u);
   const sp = await searchParams;
-  const canEdit = isManager(u);
+  const canEdit = hasCap(u, "manage_operations");
   const [projects, materials, suppliers] = await Promise.all([
     prisma.project.findMany({ where: projectScope(u), select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.material.findMany({ where: { companyId: u.companyId }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
@@ -38,7 +38,7 @@ export default async function Materials({ searchParams }: { searchParams: Promis
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Catalogue" value={active.length} sub="materials" /><Stat label="Tracked here" value={rows.length} /><Stat label="Low stock" value={low} tone={low ? "amber" : undefined} /><Stat label="Awaiting approval" value={pending.length} tone={pending.length ? "amber" : undefined} />
       </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-6">
           <Card>
             <CardHead title="Stock on site" action={<form className="flex gap-2"><Select name="project" defaultValue={pid} options={projects.map((p) => ({ value: p.id, label: p.name }))} className="h-9 w-52" /><button className="h-9 rounded-lg bg-river px-3 text-sm font-medium text-ivory">Show</button></form>} />

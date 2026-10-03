@@ -9,7 +9,7 @@ export function NotificationList({ items, mobile }: { items: N[]; mobile?: boole
   const unread = items.filter((n) => !n.readAt).length;
   return (
     <div>
-      {unread > 0 && <form action={markAllRead} className="mb-3 text-right"><button className="text-xs font-medium text-river hover:underline">Mark all as read ({unread})</button></form>}
+      {unread > 0 && <form action={markAllRead} className="mb-3 text-right"><button className="min-h-11 px-1 text-sm font-medium text-river hover:underline">Mark all as read ({unread})</button></form>}
       {items.length === 0 ? <EmptyState icon={<Bell className="size-5" />} title="You're all caught up" body="New tasks, issues and progress updates will appear here." /> : (
         <ul className={cn("divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-white", mobile && "text-[15px]")}>
           {items.map((n) => {

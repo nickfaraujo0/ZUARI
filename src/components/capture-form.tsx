@@ -6,6 +6,7 @@ import { reportIssue, submitProgress, submitSiteUpdate } from "@/actions/capture
 import { cn } from "@/lib/utils";
 import { enqueue } from "@/lib/outbox";
 import { useT } from "./i18n";
+import { tick } from "./toast";
 
 type Task = { id: string; title: string; status: string; progress: number; quantityTotal: number | null; quantityDone: number; quantityUnit: string | null };
 type Project = { id: string; name: string; tasks: Task[] };
@@ -59,12 +60,14 @@ export function CaptureForm({ kind, userId, projects, projectId, taskId, suggest
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [queued, setQueued] = useState(false);
+  const errRef = useRef<HTMLParagraphElement>(null);
   const [clientId, setClientId] = useState(() => crypto.randomUUID());
   const [online, setOnline] = useState(true);
   const [, start] = useTransition();
   const cam = useRef<HTMLInputElement>(null), pick = useRef<HTMLInputElement>(null);
   const project = projects.find((p) => p.id === pid);
   const task = project?.tasks.find((t) => t.id === tid);
+  useEffect(() => { if (error) errRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [error]);
   const set = (k: string) => (v: string) => setText((t) => ({ ...t, [k]: v }));
 
   // Connectivity + draft persistence: typed details survive a reload or a dropped signal.
@@ -122,7 +125,7 @@ export function CaptureForm({ kind, userId, projects, projectId, taskId, suggest
       try {
         await enqueue({ id: clientId, userId, kind, label, fields: [...fd.entries()].filter((e): e is [string, string] => typeof e[1] === "string" && e[0] !== "clientId"), photos: photos.map((p) => p.file), createdAt: Date.now() });
         try { localStorage.removeItem(draftKey); } catch {}
-        setQueued(true); setDone(true);
+        setQueued(true); setDone(true); tick();
       } catch { setError("Could not save this on your phone. Free some storage and try again."); }
     };
     setBusy(true);
@@ -132,7 +135,7 @@ export function CaptureForm({ kind, userId, projects, projectId, taskId, suggest
         try {
           const res = await cfg.act(null, fd);
           if (res?.error) setError(res.error);
-          else { try { localStorage.removeItem(draftKey); } catch {} setDone(true); }
+          else { try { localStorage.removeItem(draftKey); } catch {} setDone(true); tick(); }
         } catch { await queueIt(); }
       }
       setBusy(false);
@@ -196,7 +199,7 @@ export function CaptureForm({ kind, userId, projects, projectId, taskId, suggest
     </div>
   );
   const area = (k: string, l: string, ph: string, rows = 3) => (
-    <div><span className={label}>{tr(l)}</span><textarea value={text[k] ?? ""} onChange={(e) => set(k)(e.target.value)} rows={rows} placeholder={tr(ph)} className={cn(field, "py-3")} /></div>
+    <div><span className={label}>{tr(l)}</span><textarea value={text[k] ?? ""} onChange={(e) => set(k)(e.target.value)} rows={rows} placeholder={tr(ph)} className={cn(field, "resize-none py-3")} /></div>
   );
 
   return (
@@ -237,9 +240,9 @@ export function CaptureForm({ kind, userId, projects, projectId, taskId, suggest
         {projectBlock}
         <div><span className={label}>{tr("Workers on site")}</span>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setWorkers((w) => Math.max(0, w - 1))} aria-label="Fewer workers" className="flex size-14 items-center justify-center rounded-xl bg-white ring-1 ring-line active:bg-stone-100"><Minus /></button>
+            <button type="button" onClick={() => setWorkers((w) => Math.max(0, w - 1))} aria-label="Fewer workers" className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-line active:bg-stone-100"><Minus /></button>
             <input inputMode="numeric" value={workers} onChange={(e) => setWorkers(Math.max(0, parseInt(e.target.value.replace(/\D/g, "") || "0", 10)))} className={cn(field, "h-14 text-center text-2xl font-semibold")} aria-label="Workers on site" />
-            <button type="button" onClick={() => setWorkers((w) => w + 1)} aria-label="More workers" className="flex size-14 items-center justify-center rounded-xl bg-river text-ivory active:opacity-90"><Plus /></button>
+            <button type="button" onClick={() => setWorkers((w) => w + 1)} aria-label="More workers" className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-river text-ivory active:opacity-90"><Plus /></button>
           </div>
         </div>
         {area("workCompleted", "Work completed today", "Column casting — Block A, brickwork Floor 1…")}
@@ -249,11 +252,11 @@ export function CaptureForm({ kind, userId, projects, projectId, taskId, suggest
         {photoBlock}
       </>)}
 
-      {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{error}</p>}
+      {error && <p ref={errRef} role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{error}</p>}
 
       <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] border-t border-line bg-ivory/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
         <button type="submit" disabled={busy || !pid} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-river text-base font-semibold text-ivory disabled:opacity-50">
-          {busy ? <><Loader2 className="size-5 animate-spin" />{tr(online ? "Uploading…" : "Saving…")}</> : tr(online ? cfg.cta : "Save to send later")}
+          {busy ? <><Loader2 className="size-5 animate-spin" />{tr(online ? "Uploading…" : "Saving…")}{photos.length > 0 && <span className="text-sm font-normal opacity-80">{photos.length} photo{photos.length === 1 ? "" : "s"}</span>}</> : tr(online ? cfg.cta : "Save to send later")}
         </button>
       </div>
     </form>

@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { docScope, isManager, requireProject } from "@/lib/access";
+import { docScope, hasCap, requireProject } from "@/lib/access";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { Photo } from "@/components/ui";
@@ -11,7 +11,7 @@ const H = ({ children }: { children: React.ReactNode }) => <h2 className="mb-2 m
 
 export default async function Passport({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
-  if (!isManager(u)) notFound();
+  if (!hasCap(u, "manage_operations")) notFound();
   const p = await requireProject(u, (await params).id);
   const [phases, docs, insp, snags, warranties, safety, lastInc, photoCount, attendance] = await Promise.all([
     prisma.projectPhase.findMany({ where: { projectId: p.id }, orderBy: { position: "asc" } }),

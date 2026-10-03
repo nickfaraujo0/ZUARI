@@ -1,6 +1,7 @@
 // Inventory: warehouses, items, receipts, transfers (warehouse↔site↔site), write-offs, counts, dated history,
 // concurrency safety, exports, access rules, tenant isolation and the seeded demo scenario.
 import { chromium } from "playwright";
+import { isNotFound } from "./lib.mjs";
 import { PrismaClient } from "@prisma/client";
 const BASE = process.env.BASE ?? "http://localhost:3100";
 const run = Date.now().toString(36), pw = "pw-" + run + "-aaa", em = (k) => `${k}.${run}@e2e.test`;
@@ -90,9 +91,9 @@ try {
   await step("Access: site staff see only their site read-only; accountant views without editing; other companies get 404", async () => {
     await sup.goto(`${BASE}/site/inventory`); await see(sup, `Inv Site A ${run}`); await see(sup, "Drill machine"); await gone(sup, `Inv Site B ${run}`.replace(/^/, "")); 
     await sup.goto(`${BASE}/inventory`); await sup.waitForURL("**/site"); if ((await sup.request.get(`${BASE}/api/export/inventory`)).status() !== 404) throw new Error("supervisor exported inventory");
-    await acc.goto(`${BASE}/inventory`); await see(acc, "Where everything is"); await see(acc, "₹"); if ((await acc.locator('button:has-text("Record transfer")').count()) > 0) throw new Error("accountant sees the transfer form"); if ((await acc.goto(`${BASE}/inventory/manage`)).status() !== 404) throw new Error("accountant reached setup");
+    await acc.goto(`${BASE}/inventory`); await see(acc, "Where everything is"); await see(acc, "₹"); if ((await acc.locator('button:has-text("Record transfer")').count()) > 0) throw new Error("accountant sees the transfer form"); if (!(await isNotFound(acc, await acc.goto(`${BASE}/inventory/manage`)))) throw new Error("accountant reached setup");
     const other = await mk(); await login(other, "meera.kamat@konkanbuilders.demo", "zuari-demo-2026"); await other.waitForURL("**/dashboard");
-    for (const p of [`/inventory/transfers/${trId}`, `/inventory/items/${itemId}`, `/inventory/at/p-${A}`]) { const r = await other.goto(BASE + p); if (r.status() !== 404) throw new Error(`${p} → ${r.status()}`); }
+    for (const p of [`/inventory/transfers/${trId}`, `/inventory/items/${itemId}`, `/inventory/at/p-${A}`]) { const r = await other.goto(BASE + p); if (!(await isNotFound(other, r))) throw new Error(`${p} → ${r.status()}`); }
     await other.goto(`${BASE}/inventory`); await gone(other, "Drill machine");
   });
   await step("Seeded demo: the Bambolim → Dona Paula transfer of 10 drills is on record", async () => {

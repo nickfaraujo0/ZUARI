@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, cuid, files, obj, optDate, optId } from "@/lib/action";
-import { assertOperations, assertProject, isManager, taskScope, UserError } from "@/lib/access";
+import { assertOperations, assertProject, hasCap, taskScope, UserError } from "@/lib/access";
 import { logActivity, notify, projectStewards, recomputeProgress } from "@/lib/services";
 import { storeFiles } from "@/lib/storage";
 import { inspectionGate } from "@/lib/inspections";
@@ -31,7 +31,7 @@ export const submitProgress = action(async (u, fd) => {
   // Supervisors can only touch tasks assigned to them.
   const task = d.taskId ? await prisma.task.findFirst({ where: { id: d.taskId, projectId: project.id, ...taskScope(u) } }) : null;
   if (d.taskId && !task) throw new UserError("That task isn't assigned to you.");
-  if (d.status === "VERIFIED" && !(isManager(u) || u.role === "SITE_ENGINEER")) throw new UserError("Only managers and site engineers can verify a task.");
+  if (d.status === "VERIFIED" && !(hasCap(u, "manage_operations") || u.role === "SITE_ENGINEER")) throw new UserError("Only managers and site engineers can verify a task.");
   if (task && d.status === "VERIFIED" && task.status !== "VERIFIED") { const g = await inspectionGate(u.companyId, task.id); if (g) throw new UserError(g); }
   // Quantity-measured tasks: progress and status are derived from the quantity done so far.
   const qtyChange = task?.quantityTotal ? qtyData(task.quantityTotal, d.status === "COMPLETED" || d.status === "VERIFIED" ? task.quantityTotal : task.quantityDone + (d.quantity ?? 0), task) : null;
@@ -80,7 +80,7 @@ export const reportIssue = action(async (u, fd) => {
   if (d.clientId && (await prisma.issue.findFirst({ where: { companyId: u.companyId, clientId: d.clientId }, select: { id: true } }))) return { message: "Issue reported" };
   if (d.taskId && !(await prisma.task.findFirst({ where: { id: d.taskId, projectId: project.id, ...taskScope(u) } }))) throw new UserError("That task isn't available to you.");
   // Only managers may assign at creation time.
-  const assignee = d.assigneeId && isManager(u) ? await prisma.user.findFirst({ where: { id: d.assigneeId, companyId: u.companyId, active: true } }) : null;
+  const assignee = d.assigneeId && hasCap(u, "manage_operations") ? await prisma.user.findFirst({ where: { id: d.assigneeId, companyId: u.companyId, active: true } }) : null;
   const stored = await storeFiles(files(fd), u.companyId, project.id);
 
   await prisma.$transaction(async (tx) => {

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isDirector } from "@/lib/access";
+import { hasCap } from "@/lib/access";
 import { updateAutomation, updateCompany, updatePhaseTemplate } from "@/actions/settings";
 import { ActionForm } from "@/components/forms";
 import { Card, Field, inputCls, PageHeader, Stat } from "@/components/ui";
@@ -10,16 +12,24 @@ export const metadata = { title: "Settings" };
 
 export default async function Settings() {
   const u = await requireUser();
-  if (!isDirector(u)) notFound();
-  const [c, users, projects] = await Promise.all([
+  if (!hasCap(u, "manage_company_settings")) notFound();
+  const [c, users, projects, roleCount] = await Promise.all([
     prisma.company.findUniqueOrThrow({ where: { id: u.companyId } }),
     prisma.user.count({ where: { companyId: u.companyId, active: true } }), prisma.project.count({ where: { companyId: u.companyId } }),
+    prisma.customRole.count({ where: { companyId: u.companyId } }),
   ]);
   return (
     <>
       <PageHeader title="Settings" sub="Company profile and project defaults." />
       <div className="mb-6 grid max-w-xl grid-cols-2 gap-4"><Stat label="Active users" value={users} /><Stat label="Projects" value={projects} /></div>
       <div className="grid max-w-5xl gap-6 lg:grid-cols-2">
+        <Card className="p-5 lg:col-span-2">
+          <Link href="/settings/roles" className="flex items-center gap-4 rounded-lg -m-1 p-1 hover:bg-stone-50">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-river/10 text-river"><ShieldCheck className="size-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">Roles &amp; permissions</span><span className="block text-xs text-muted">{roleCount ? `${roleCount} custom role${roleCount === 1 ? "" : "s"}` : "Build a role with exactly the permissions it needs"}</span></span>
+            <ChevronRight className="size-4 shrink-0 text-muted" />
+          </Link>
+        </Card>
         <Card className="p-5">
           <h2 className="mb-4 text-[15px] font-semibold">Company profile</h2>
           <ActionForm action={updateCompany} submit="Save profile" className="grid gap-3">

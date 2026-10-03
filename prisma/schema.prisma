@@ -71,8 +71,9 @@ model Company {
   email         String?
   phaseTemplate String[] @default(["Foundation", "Structure", "Masonry", "Electrical", "Plumbing", "Finishing"])
 
-  users    User[]
-  projects Project[]
+  users       User[]
+  customRoles CustomRole[]
+  projects    Project[]
 
   projectMembers      ProjectMember[]
   projectPhases       ProjectPhase[]
@@ -92,6 +93,8 @@ model Company {
   materialTxns        MaterialTxn[]
   materialRequests    MaterialRequest[]
   purchaseOrders      PurchaseOrder[]
+  changeOrders        ChangeOrder[]
+  rfis                Rfi[]
   purchaseOrderLines  PurchaseOrderLine[]
   budgetLines         BudgetLine[]
   expenses            Expense[]
@@ -130,9 +133,11 @@ model User {
   lockedUntil  DateTime?
   tokenVersion Int       @default(0)
   contractorId String?
+  customRoleId String?
   createdAt    DateTime  @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customRole CustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
 
   managedProjects    Project[]           @relation("ProjectManager")
   memberships        ProjectMember[]
@@ -151,6 +156,10 @@ model User {
   materialTxns       MaterialTxn[]
   materialRequests   MaterialRequest[]
   createdPOs         PurchaseOrder[]
+  coRequested        ChangeOrder[] @relation("CoRequested")
+  coDecided          ChangeOrder[] @relation("CoDecided")
+  rfisRaised         Rfi[]         @relation("RfiRaised")
+  rfisAnswered       Rfi[]         @relation("RfiAnswered")
   createdExpenses    Expense[]
   docVersions        DocumentVersion[]
   digest             String              @default("NONE")
@@ -166,6 +175,29 @@ model User {
 
   @@index([companyId])
   @@index([phoneKey])
+}
+
+/**
+ * A named, company-defined bundle of capabilities (see src/lib/permissions.ts for the fixed capability catalogue).
+ * baseRole decides the app shell (site vs office) and data scoping (which projects/tasks a holder can see) — unchanged
+ * from the plain Role enum. permissions decides what they're allowed to DO within that; it replaces (not extends)
+ * the base role's default capability set for anyone this custom role is assigned to.
+ */
+model CustomRole {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  baseRole    Role
+  permissions String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  users   User[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
 }
 
 // ── Projects ───────────────────────────────────────────────────
@@ -203,6 +235,8 @@ model Project {
   materialTxns     MaterialTxn[]
   materialRequests MaterialRequest[]
   purchaseOrders   PurchaseOrder[]
+  changeOrders     ChangeOrder[]
+  rfis             Rfi[]
   budgetLines      BudgetLine[]
   expenses         Expense[]
   documents        Document[]
@@ -1198,4 +1232,81 @@ model InventoryTxn {
   @@index([warehouseId])
   @@index([projectId])
   @@index([transferId])
+}
+
+enum CoStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A priced scope change. Approving it adds a line to the project budget.
+model ChangeOrder {
+  id            String          @id @default(cuid())
+  companyId     String
+  projectId     String
+  number        String
+  title         String
+  description   String?
+  category      ExpenseCategory @default(OTHER)
+  amount        Decimal         @db.Decimal(16, 2)
+  daysImpact    Int             @default(0)
+  status        CoStatus        @default(PENDING)
+  requestedById String
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime        @default(now())
+
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requestedBy User    @relation("CoRequested", fields: [requestedById], references: [id], onDelete: Cascade)
+  decidedBy   User?   @relation("CoDecided", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, number])
+  @@index([projectId, status])
+}
+
+enum RfiStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+/// A formal question to the architect, consultant or client, with a due date and a recorded answer.
+model Rfi {
+  id             String    @id @default(cuid())
+  companyId      String
+  projectId      String
+  number         String
+  subject        String
+  question       String
+  directedTo     String
+  status         RfiStatus @default(OPEN)
+  dueDate        DateTime?
+  costImpact     Boolean   @default(false)
+  scheduleImpact Boolean   @default(false)
+  raisedById     String
+  answer         String?
+  answeredById   String?
+  answeredAt     DateTime?
+  closedAt       DateTime?
+  createdAt      DateTime  @default(now())
+
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  raisedBy   User    @relation("RfiRaised", fields: [raisedById], references: [id], onDelete: Cascade)
+  answeredBy User?   @relation("RfiAnswered", fields: [answeredById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, number])
+  @@index([projectId, status])
+}
+
+/// Fixed-window counters shared by every server instance: login throttling and the Ask ZUARI quota.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }

@@ -5,13 +5,12 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, obj } from "@/lib/action";
 import { UserError } from "@/lib/access";
-import { createSession, destroySession, hashPassword, homeFor, verifyPassword } from "@/lib/auth";
+import { createSession, destroySession, hashPassword, homeFor } from "@/lib/auth";
+import { clearLoginLimits, verifyLogin } from "@/lib/login";
 import { logActivity } from "@/lib/services";
 import { appUrl, sendMail } from "@/lib/mail";
 
 const email = z.string().email("Enter a valid email address").transform((s) => s.toLowerCase());
-const DUMMY = "$2b$11$C6UzMDM.H6dfI/f/IKcEeO5n1o0mV0m9oGZ0y1XyQ8oX0m8lZ1S3e";
-const MAX_FAILS = 5, LOCK_MIN = 15;
 
 export const signup = action(async (_u, fd) => {
   const d = z.object({
@@ -32,21 +31,10 @@ export const signup = action(async (_u, fd) => {
   redirect("/dashboard");
 }, { auth: false });
 
-/** Per-account lockout: 5 wrong passwords locks the account for 15 minutes. */
+/** Failed-login limits per account+address, per account and per address (see lib/login.ts). */
 export const login = action(async (_u, fd) => {
   const d = z.object({ email, password: z.string().min(1, "Enter your password") }).parse(obj(fd));
-  const user = await prisma.user.findUnique({ where: { email: d.email } });
-  const locked = user?.lockedUntil && user.lockedUntil > new Date();
-  const ok = await verifyPassword(d.password, user?.passwordHash ?? DUMMY); // constant-ish time
-  if (locked) throw new UserError(`Too many failed attempts. Try again in ${Math.ceil((user!.lockedUntil!.getTime() - Date.now()) / 60000)} minutes.`);
-  if (!user || !user.active || !ok) {
-    if (user) {
-      const fails = user.failedLogins + 1;
-      await prisma.user.update({ where: { id: user.id }, data: fails >= MAX_FAILS ? { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MIN * 60000) } : { failedLogins: fails } });
-    }
-    throw new UserError("Invalid email or password.");
-  }
-  if (user.failedLogins || user.lockedUntil) await prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
+  const user = await verifyLogin(d.email, d.password);
   await createSession(user.id, user.tokenVersion);
   redirect(homeFor(user));
 }, { auth: false });
@@ -82,5 +70,6 @@ export const completePasswordReset = action(async (_u, fd) => {
     prisma.user.update({ where: { id: rec.userId }, data: { passwordHash: await hashPassword(d.next), tokenVersion: { increment: 1 }, failedLogins: 0, lockedUntil: null } }),
     prisma.passwordReset.updateMany({ where: { userId: rec.userId, usedAt: null }, data: { usedAt: new Date() } }),
   ]);
+  await clearLoginLimits(rec.userId);
   redirect("/login?reset=1");
 }, { auth: false });

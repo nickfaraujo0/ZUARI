@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
-import { isFinance, isManager } from "./access";
+import { hasCap, hasFinanceAccess } from "./access";
 import type { SessionUser } from "./auth";
 import { portfolio } from "./queries";
 import { stockFor } from "./materials";
@@ -20,9 +20,9 @@ export async function insightsFor(u: SessionUser): Promise<Insight[]> {
     prisma.issue.findMany({ where: { companyId: u.companyId, projectId: { in: ids }, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] }, severity: { in: ["HIGH", "CRITICAL"] } }, select: { projectId: true, title: true, severity: true } }),
     prisma.inspection.findMany({ where: { companyId: u.companyId, projectId: { in: ids }, status: "FAILED", children: { none: { status: "PASSED" } } }, select: { projectId: true, title: true } }),
     prisma.delayLog.groupBy({ by: ["projectId", "cause"], where: { companyId: u.companyId, projectId: { in: ids }, date: { gte: month } }, _sum: { days: true } }),
-    isFinance(u) ? financeFor(u.companyId, projects) : null,
+    hasFinanceAccess(u) ? financeFor(u.companyId, projects) : null,
   ]);
-  const materials = isManager(u) ? await prisma.material.findMany({ where: { companyId: u.companyId, reorderLevel: { gt: 0 } } }) : [];
+  const materials = hasCap(u, "manage_operations") ? await prisma.material.findMany({ where: { companyId: u.companyId, reorderLevel: { gt: 0 } } }) : [];
   const out: Insight[] = [];
   for (const p of projects) {
     const planned = Math.round(Math.max(0, Math.min(1, (today.getTime() - p.startDate.getTime()) / (p.expectedEnd.getTime() - p.startDate.getTime()))) * 100);

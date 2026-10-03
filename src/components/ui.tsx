@@ -103,15 +103,19 @@ export const PageHeader = ({ title, sub, actions }: { title: string; sub?: strin
   </div>
 );
 
-export const Stat = ({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: string; tone?: "red" | "amber" }) => (
-  <Card className="p-4">
+export const Stat = ({ label, value, sub, tone, href }: { label: string; value: React.ReactNode; sub?: string; tone?: "red" | "amber"; href?: string }) => {
+  const card = (
+  <Card className={cn("h-full p-4", href && "transition hover:border-river/40 hover:shadow-md")}>
     <Eyebrow>{label}</Eyebrow>
     <p className={cn("mt-2 text-[28px] font-semibold leading-none tracking-tight", tone === "red" && "text-red-700", tone === "amber" && "text-amber-700")}>{value}</p>
     {sub && <p className="mt-1.5 text-xs text-muted">{sub}</p>}
   </Card>
-);
+  );
+  return href ? <Link href={href} className="block rounded-xl outline-river focus-visible:outline-2">{card}</Link> : card;
+};
 
-export const Photo = ({ id, className, alt = "Site photo" }: { id: string; className?: string; alt?: string }) => (
+/** Cards and lists get the 800px thumbnail; pass `full` where the image is shown large (hero banners). */
+export const Photo = ({ id, className, alt = "Site photo", full }: { id: string; className?: string; alt?: string; full?: boolean }) => (
   // eslint-disable-next-line @next/next/no-img-element
-  <img src={`/api/photos/${id}`} alt={alt} loading="lazy" decoding="async" className={cn("bg-stone-200 object-cover", className)} />
+  <img src={`/api/photos/${id}${full ? "" : "?size=thumb"}`} alt={alt} loading="lazy" decoding="async" className={cn("bg-stone-200 object-cover", className)} />
 );

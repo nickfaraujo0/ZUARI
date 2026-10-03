@@ -23,7 +23,7 @@ export default async function EditTask({ params }: { params: Promise<{ id: strin
     prisma.taskComment.findMany({ where: { taskId: task.id, companyId: u.companyId }, include: { user: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
   ]);
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <Card>
         <CardHead title="Edit task" action={<Link href={`/projects/${p.id}/tasks`} className="text-xs text-river hover:underline">← All tasks</Link>} />
         <div className="border-t border-line p-5"><TaskForm projectId={p.id} phases={phases} people={people} task={task} /><div className="mt-6 border-t border-line pt-4"><DeleteTask taskId={task.id} /></div></div>
