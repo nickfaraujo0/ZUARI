@@ -1,0 +1,22 @@
+appId: in.zuari.site
+env:
+  SITE_EMAIL: carlos.fernandes@coastalindia.demo
+  SITE_PASSWORD: zuari-demo-2026
+---
+# Submitting with no signal must not lose the report: it is queued and the user sees it was saved.
+- launchApp:
+    clearState: true
+- tapOn: "Email"
+- inputText: ${SITE_EMAIL}
+- tapOn: "Password"
+- inputText: ${SITE_PASSWORD}
+- tapOn: "Sign in"
+- assertVisible: "Capture"
+- setAirplaneMode: enabled
+- tapOn: "Capture"
+- tapOn: "Report an issue"
+- tapOn: "e.g. Water leakage, Floor 2"
+- inputText: "Maestro test: queued while offline"
+- tapOn: "Submit issue"
+- assertVisible: "Report an issue"
+- setAirplaneMode: disabled

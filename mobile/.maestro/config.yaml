@@ -1,0 +1,5 @@
+# Run all flows:  maestro test .maestro
+# Needs the server running with demo data (cd ../zuari && npm run db:seed && npm run dev) and the app installed on a
+# simulator/emulator. Credentials default to the seeded demo supervisor; override with  -e SITE_EMAIL=... -e SITE_PASSWORD=...
+flows:
+  - "*.yaml"

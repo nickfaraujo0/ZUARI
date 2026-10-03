@@ -1,0 +1,23 @@
+appId: in.zuari.site
+env:
+  SITE_EMAIL: carlos.fernandes@coastalindia.demo
+  SITE_PASSWORD: zuari-demo-2026
+---
+- launchApp:
+    clearState: true
+- tapOn: "Email"
+- inputText: ${SITE_EMAIL}
+- tapOn: "Password"
+- inputText: ${SITE_PASSWORD}
+- tapOn: "Sign in"
+- assertVisible: "Capture"
+- tapOn: "Capture"
+- tapOn: "Report an issue"
+# the title is required
+- tapOn: "Submit issue"
+- assertVisible: "Give the issue a short title."
+- tapOn: "e.g. Water leakage, Floor 2"
+- inputText: "Maestro test: loose scaffold clamp"
+- tapOn: "Submit issue"
+# back on the capture list once it is sent (or queued if offline)
+- assertVisible: "Report an issue"
