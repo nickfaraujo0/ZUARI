@@ -74,8 +74,10 @@ Queued items are tied to the user who made them and upload only under that accou
  phone/browser ──multipart──► server action
                                 ├─ size check (header, then per file)
                                 ├─ magic-byte sniff (JPEG/PNG/WebP; docs: PDF/Office whitelist)
-                                ├─ put(original)  ─► bucket or UPLOAD_DIR   key: company/project/uuid.ext
-                                └─ sharp → 800px WebP thumbnail  key: <key>.thumb.webp
+                                ├─ put(original) ─► bucket or UPLOAD_DIR
+                                │    key: company/project/uuid.ext
+                                └─ sharp → 800px WebP thumbnail
+                                     key: <key>.thumb.webp
  read: GET /api/photos/[id]?size=thumb
         ├─ photoScope(user) DB check (tenant + membership + contractor ownership)
         └─ stream from storage (no full buffering), immutable private cache
