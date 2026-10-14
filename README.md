@@ -8,7 +8,8 @@ Construction management for companies running several projects: a web **Command 
 | [`mobile/`](mobile/README.md) | ZUARI Site, the native app (Expo, React Native) |
 | [`packages/shared/`](packages/shared/README.md) | Types, enums, permissions and the API contract used by both |
 
-Start here: [ZUARI_App_Overview.md](ZUARI_App_Overview.md) (every feature) · [DEPLOY.md](DEPLOY.md) (going live) · [ZUARI_Complete_Project_Definition.md](ZUARI_Complete_Project_Definition.md) (product vision).
+Documentation index: **[docs/README.md](docs/README.md)** — [PRD](docs/PRD.md) · [Tech stack](docs/TECH_STACK.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Security](docs/SECURITY.md) · [Roadmap](docs/ROADMAP.md) · [Runbook](docs/RUNBOOK.md) · [Deploy](DEPLOY.md) · [Contributing](CONTRIBUTING.md).
+Feature tour: [ZUARI_App_Overview.md](ZUARI_App_Overview.md). Product vision: [ZUARI_Complete_Project_Definition.md](ZUARI_Complete_Project_Definition.md).
 
 ## Run it locally
 

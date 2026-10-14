@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes. Format follows [Keep a Changelog](https://keepachangelog.com); versions are not tagged yet.
+
+## [Unreleased] — 2026-10
+
+### Added
+- **Monorepo** with imported histories of `zuari/` and `mobile/`; new `packages/shared` (`@zuari/shared`): enums, permission catalogue and Zod API schemas, with a drift check against the Prisma schema.
+- **Object storage:** S3-compatible driver (R2, S3, B2, MinIO) with local-disk fallback; files are streamed; 800px WebP thumbnails generated at upload and used in lists; `npm run storage:migrate`.
+- **Deploy tooling:** Dockerfile (Node 24, standalone, non-root, migrations on start), `docker-compose.prod.yml`, `fly.toml`, `/api/health`, `mobile/eas.json` profiles, `scripts/backup-db.sh`, `DEPLOY.md`.
+- **CI** (GitHub Actions): shared tests, web typecheck/lint/tests/build, mobile typecheck/lint/bundle, Docker start check, optional browser acceptance.
+- **Mobile token refresh:** `POST /api/mobile/refresh`; mobile tokens now last 7 days and renew on launch and foreground.
+- **Tests:** Vitest suites for task rules, access scopes, storage, rate limiter, login throttling and the shared package; Maestro flows for mobile.
+- **Documentation:** PRD, tech stack, architecture, API, data model, security, testing, roadmap, contributing, runbook.
+
+### Changed
+- **Login throttling** is now per account+address (5 / 15 min), per account (30 / h) and per address (20 / 15 min), stored in Postgres. Previously one account lock could be triggered by anyone typing the email.
+- **Ask ZUARI** rate limit moved from process memory to the database.
+- Mobile capture rejects oversized uploads from the request header before reading the body, and each photo is size-checked before buffering.
+- Release builds of the mobile app refuse to start unless `EXPO_PUBLIC_API_URL` is https.
+- Mobile lint fixes (attendance state derivation, web-view effect, tab icon component).
+- Web: photo cards request thumbnails; hero images still load the original.
+
+### Fixed
+- Rate limiter used the app clock against stored timestamps and could stretch or shorten a window; it now uses the database clock.
+- README claimed escalations also run on page load; they run only from the cron endpoint.
+
+### Security
+- See [docs/SECURITY.md](docs/SECURITY.md) for the control list and known gaps (no 2FA; trusts first `X-Forwarded-For`; no CSP yet).
+
+## [0.1.0] — MVP (2026-09)
+
+Command Center and ZUARI Site with: multi-company accounts and roles, custom roles, projects/phases/tasks, photo-first capture with offline outbox, issues and snags, inspections with verify gate, safety, weather and delay log, quantity-measured tasks, workforce and attendance, materials and procurement, inventory with transfers and challans, budgets, expenses, contractor RA bills, change orders, RFIs, documents with versions and audiences, client portal, handover/passport, analytics, daily reports, Ask ZUARI, escalations, digests, web push, WhatsApp in/out, Tally export, CSV import/export, and four site languages.
