@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="text-right text-xs"><Link href="/forgot-password" className="text-river underline underline-offset-4">Forgot password?</Link></p>
       </ActionForm>
       <p className="mt-6 text-sm text-muted">New to ZUARI? <Link href="/signup" className="font-medium text-river underline underline-offset-4">Create a company workspace</Link></p>
-      <p className="mt-2 text-xs text-muted">Site team member? Ask your project manager for your sign-in details.</p>
+      <p className="mt-2 text-xs text-muted">Site team member? Ask your project manager for your sign-in details, then <Link href="/get-app" className="text-river underline underline-offset-4">get the phone app</Link>.</p>
     </>
   );
 }

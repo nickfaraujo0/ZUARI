@@ -5,6 +5,7 @@ All notable changes. Format follows [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased] — 2026-10
 
 ### Added
+- **Distribution plan:** web dashboard on desktop, Android app downloaded from the website, iPhone via Safari. New public `/get-app` page (detects the phone, Android APK button from `ANDROID_APK_URL`, iPhone add-to-home-screen steps), linked from sign-in; `apk` EAS profile; the PWA now asks the browser to keep its offline data.
 - **Monorepo** with imported histories of `zuari/` and `mobile/`; new `packages/shared` (`@zuari/shared`): enums, permission catalogue and Zod API schemas, with a drift check against the Prisma schema.
 - **Object storage:** S3-compatible driver (R2, S3, B2, MinIO) with local-disk fallback; files are streamed; 800px WebP thumbnails generated at upload and used in lists; `npm run storage:migrate`.
 - **Deploy tooling:** Dockerfile (Node 24, standalone, non-root, migrations on start), `docker-compose.prod.yml`, `fly.toml`, `/api/health`, `mobile/eas.json` profiles, `scripts/backup-db.sh`, `DEPLOY.md`.

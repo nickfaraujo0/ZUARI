@@ -74,6 +74,19 @@ Target customers: construction companies, real-estate developers and general or 
 5. **Indian construction workflows.** Rupees, RA bills with retention/TDS/GST fields, monsoon delays, IST, local languages.
 6. **Server decides.** All authorization is enforced server-side; clients only hide UI.
 
+## Distribution plan (current decision)
+
+| Platform | How users get ZUARI | Account needed |
+|---|---|---|
+| **Desktop / laptop** | Web dashboard (Command Center) in any modern browser | None |
+| **Android** | Native ZUARI Site app, downloaded as an APK from `/get-app` on our website and installed directly (no Play Store) | Free Expo account to build; no Google Play account |
+| **iPhone / iPad** | ZUARI Site in **Safari**, added to the home screen (PWA at `/site`) | None (no Apple Developer Program) |
+
+Consequences we accept for now:
+- **Android:** users allow "install from this source" once; updates are not automatic (JS-only fixes can ship over the air with EAS Update; anything native needs a new APK download). Some company-managed phones block sideloading.
+- **iPhone:** no native camera module or background upload; the offline queue lives in browser storage, which iOS can clear for sites unused for a long time (we request persistent storage and tell users to open it weekly). Push needs iOS 16.4+ and the home-screen install.
+- Store listings (Play Store, App Store/TestFlight) move to "Later" and are triggered by the first paying customer that requires them.
+
 ## 6. Requirements
 
 Priority: **P0** must work for launch · **P1** expected soon after · **P2** later.
@@ -117,6 +130,9 @@ Status: ✅ built · 🟡 partial · ⬜ not built.
 | S9 | English, Hindi, Marathi, Konkani for core site screens | P1 | 🟡 (needs native-speaker review) |
 | S10 | Native push notifications | P1 | ⬜ |
 | S11 | Resumable/direct-to-storage photo upload | P1 | ⬜ |
+| S12 | Public `/get-app` page: Android APK download, iPhone add-to-home-screen steps, platform detected | P0 | ✅ (APK link set by `ANDROID_APK_URL`) |
+| S13 | iPhone PWA hardening: persistent-storage request, offline shell, install guidance | P0 | 🟡 (storage request + guidance done; real-iPhone test pending) |
+| S14 | Play Store and App Store/TestFlight listings | P2 | ⬜ (deferred, see Distribution plan) |
 
 ### 6.4 Quality, safety, evidence
 | ID | Requirement | Pri | Status |
@@ -219,7 +235,8 @@ Status: ✅ built · 🟡 partial · ⬜ not built.
 | Web Push (VAPID) | Browser notifications | Optional |
 | Open-Meteo | Weather | No key needed |
 | OpenStreetMap tiles | Map | Replace for heavy use |
-| Expo EAS, Apple Developer, Google Play | Mobile builds and stores | Yes to ship the app |
+| Expo EAS (free account) | Building the Android APK | Yes for Android |
+| Apple Developer / Google Play | Store listings | Not for now (deferred) |
 
 ## 11. Risks and open questions
 

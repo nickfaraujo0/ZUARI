@@ -9,10 +9,10 @@ Ordered by what unblocks real users first. Status as of 2026-10-14. Effort is ro
 | 1 | Create hosting: managed Postgres, private bucket, app host; set secrets | Nothing is live yet | S |
 | 2 | Push the repo to a remote; get CI green (incl. Docker start check) | CI has never run | S |
 | 3 | Wire the four cron jobs to a scheduler | Escalations and digests don't fire without it | S |
-| 4 | Replace placeholder URLs in `mobile/eas.json`; first EAS preview build | Release builds refuse non-https | S |
+| 4 | Replace placeholder URLs in `mobile/eas.json`; build the Android APK (`eas build --profile apk -p android`), host it, set `ANDROID_APK_URL` | Android users install from `/get-app` | S |
 | 5 | Real-bucket test of the S3 driver (R2/S3) and `storage:migrate` | Only tested against a mock | S |
 | 6 | Restore drill: back up, restore into a blank database, verify | Untested backups are not backups | S |
-| 7 | Run Maestro flows on a simulator and a real low-signal Android + iPhone | Camera and offline are the core promise | M |
+| 7 | Test on real devices: Android APK (Maestro flows, low signal) and iPhone Safari home-screen app (camera upload, offline queue, push on iOS 16.4+) | Camera and offline are the core promise | M |
 | 8 | Sentry on web, server and mobile | No visibility into production errors | S |
 
 ## Next: scale and polish for pilot
@@ -23,7 +23,7 @@ Ordered by what unblocks real users first. Status as of 2026-10-14. Effort is ro
 | 10 | Cache dashboard and analytics (`use cache` / tag revalidation) | Every load runs every query | M |
 | 11 | Lazy-load Leaflet, charts, pin viewer | Smaller bundles | S |
 | 12 | `loading.tsx` skeletons for the remaining pages | Only 3 exist for ~70 pages | M |
-| 13 | Native push notifications (`expo-notifications`, FCM/APNs) | Site users need alerts | M |
+| 13 | Native push on Android (`expo-notifications`, FCM); iPhone uses web push from the home-screen app | Site users need alerts | M |
 | 14 | Direct-to-bucket presigned uploads + resumable queue on mobile | Removes server memory limit; better on weak signal | L |
 | 15 | Migrate remaining `/api/mobile/*` routes to `@zuari/shared` schemas | Enforces the contract end to end | M |
 | 16 | Native screens for the most-used office pages (replace web-view fallbacks) | Faster, offline-capable | L |
@@ -52,7 +52,8 @@ Ordered by what unblocks real users first. Status as of 2026-10-14. Effort is ro
 
 - Decide pricing and packaging (per seat vs per project).
 - Decide hosting region and data-retention policy.
-- Terms of service, privacy policy, store listings, support process.
+- Terms of service, privacy policy, support process.
+- Store listings (Play Store; Apple Developer Program for App Store/TestFlight) are deferred until a customer needs them; until then Android installs the APK from `/get-app` and iPhone uses Safari.
 - Run each integration against a real account: WhatsApp (templates outside the 24-hour window), email domain, Tally import of a small batch.
 
 ## Scale targets to design against

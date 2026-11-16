@@ -149,6 +149,8 @@ Navigation is grouped as below (items appear according to capabilities).
 
 ## 5. Mobile — ZUARI Site
 
+**How people get it:** Android users download the app from `/get-app` on the ZUARI website and install it directly (no Play Store). iPhone users open ZUARI Site in Safari and add it to the home screen (no App Store). Office staff use the web dashboard.
+
 The mobile app is **not** the dashboard made responsive; it prioritises today's tasks, quick capture, minimal typing and large touch targets. The app adapts to who signs in (`shell` returned by the login/profile endpoint):
 
 ### 5.1 Site roles (Supervisor, Engineer, Contractor) — native capture UI

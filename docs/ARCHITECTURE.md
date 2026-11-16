@@ -156,6 +156,7 @@ The container applies pending migrations on start (`docker-entrypoint.sh`), expo
 | 3 | S3-compatible storage with local fallback; thumbnails generated at upload | 2026-10 |
 | 4 | Rate limits and login throttling in Postgres, using the database clock | 2026-10 |
 | 5 | Mobile tokens 7 days with refresh; web cookie 30 days | 2026-10 |
+| 6 | Distribution: web dashboard on desktop; Android native app as a direct APK download from `/get-app`; iPhone uses the `/site` PWA in Safari. No store listings for now | 2026-11 |
 
 ## 11. Known architectural limits
 

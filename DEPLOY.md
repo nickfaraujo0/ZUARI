@@ -65,15 +65,33 @@ It copies `UPLOAD_DIR` to the bucket under the same keys and creates thumbnails.
 
 ## Mobile app releases
 
-`mobile/eas.json` has three profiles. **Replace the placeholder URLs** (`staging.zuari.example.com`, `app.zuari.example.com`) with your real https addresses. A release build refuses to start if the address is not https.
+Current plan: **Android** installs a downloaded APK, **iPhone** uses Safari. No store accounts needed.
+
+**Replace the placeholder URLs** in `mobile/eas.json` (`staging.zuari.example.com`, `app.zuari.example.com`) with your real https addresses first. A release build refuses to start if the address is not https.
+
+### Android APK (download from the website)
 
 ```bash
 cd mobile
-npx eas login
-npx eas build --profile preview --platform all      # internal testers
-npx eas build --profile production --platform all   # store builds
-npx eas submit --profile production --platform all  # needs Apple Developer and Google Play accounts
+npx eas login                                        # free Expo account
+npx eas build --profile apk --platform android       # production server URL, APK output
 ```
+
+1. Download the `.apk` from the build page and upload it somewhere public, e.g. your bucket (`zuari-site-<version>.apk`).
+2. Set `ANDROID_APK_URL` (and `ANDROID_APK_VERSION`) on the web server and redeploy. The button appears on `https://<app>/get-app`.
+3. Share `https://<app>/get-app` with site teams. Android asks them to allow installs from Chrome/Files once.
+
+Keep the same EAS project so every APK is signed with the same key; otherwise phones refuse the update and users must uninstall first (losing anything still queued). Updates are manual: publish a new file and tell users. JS-only fixes can go over the air with `npx eas update --channel production`.
+
+`--profile preview` builds the same APK against the staging URL for testers.
+
+### iPhone (Safari)
+
+Nothing to build. Users open `https://<app>/get-app` (or `/site`) in **Safari**, tap Share, then Add to Home Screen. HTTPS is required. Web push works on iOS 16.4+ from the home-screen app once `VAPID_*` keys are set.
+
+### Later: store listings
+
+`--profile production` + `npx eas submit` once you have Google Play and Apple Developer accounts.
 
 ## CI
 

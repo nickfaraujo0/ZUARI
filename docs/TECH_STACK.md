@@ -26,7 +26,7 @@ Boring, proven pieces on purpose: one TypeScript codebase family, one database, 
 | Offline | Mobile outbox + cached GETs; web service worker + IndexedDB outbox | both |
 | Container | Docker (Node 24 slim, standalone Next build, non-root) | `Dockerfile` |
 | Hosting (suggested) | Fly.io app + managed Postgres + R2 bucket | `fly.toml`, `DEPLOY.md` |
-| Mobile builds | Expo EAS (profiles: development, preview, production) | `mobile/eas.json` |
+| Mobile builds | Expo EAS: `apk` profile for the Android download, `preview` for testers; iPhone uses the `/site` PWA | `mobile/eas.json` |
 | CI | GitHub Actions | `.github/workflows/ci.yml` |
 
 ## Testing and quality
