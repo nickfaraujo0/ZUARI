@@ -75,11 +75,11 @@ const safePath = (key: string) => {
   return p;
 };
 
-export async function storeImage(buf: Buffer, companyId: string, projectId: string) {
+export async function storeImage(buf: Buffer, companyId: string, projectId: string, folder?: "attendance") {
   const t = sniff(buf);
   if (!t) throw new UserError("Only JPEG, PNG or WebP photos are supported.");
   if (buf.length > MAX_PHOTO) throw new UserError("Each photo must be under 10 MB.");
-  const key = `${companyId}/${projectId}/${randomUUID()}.${t.ext}`;
+  const key = `${companyId}/${projectId}/${folder ? `${folder}/` : ""}${randomUUID()}.${t.ext}`;
   await put(key, buf, t.mime);
   const thumb = await makeThumb(buf);
   if (thumb) await put(thumbKey(key), thumb, "image/webp").catch(() => {});

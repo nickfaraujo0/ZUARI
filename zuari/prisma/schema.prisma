@@ -156,10 +156,10 @@ model User {
   materialTxns       MaterialTxn[]
   materialRequests   MaterialRequest[]
   createdPOs         PurchaseOrder[]
-  coRequested        ChangeOrder[] @relation("CoRequested")
-  coDecided          ChangeOrder[] @relation("CoDecided")
-  rfisRaised         Rfi[]         @relation("RfiRaised")
-  rfisAnswered       Rfi[]         @relation("RfiAnswered")
+  coRequested        ChangeOrder[]       @relation("CoRequested")
+  coDecided          ChangeOrder[]       @relation("CoDecided")
+  rfisRaised         Rfi[]               @relation("RfiRaised")
+  rfisAnswered       Rfi[]               @relation("RfiAnswered")
   createdExpenses    Expense[]
   docVersions        DocumentVersion[]
   digest             String              @default("NONE")
@@ -529,6 +529,11 @@ enum AttendanceStatus {
   ABSENT
 }
 
+enum AttendanceMethod {
+  MANUAL
+  CARD
+}
+
 enum TxnType {
   RECEIVED
   CONSUMED
@@ -637,6 +642,8 @@ model Worker {
   dailyRate    Decimal  @default(0) @db.Decimal(10, 2)
   contractorId String?
   active       Boolean  @default(true)
+  /// Printed on the worker's QR ID card. Reissuing a card replaces it, so a lost card stops working.
+  cardCode     String   @unique @default(cuid())
   createdAt    DateTime @default(now())
 
   company           Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -658,11 +665,31 @@ model Attendance {
   markedById    String
   createdAt     DateTime         @default(now())
 
+  // Card check-in evidence (method CARD). Empty for the tap list (MANUAL).
+  method       AttendanceMethod @default(MANUAL)
+  clientId     String?
+  photoKey     String?
+  photoMime    String?
+  /// When the photo was taken, on the server's clock (the phone's clock is corrected against the server).
+  capturedAt   DateTime?
+  /// When the server received it. Later than capturedAt for check-ins queued offline.
+  receivedAt   DateTime?
+  /// Phone clock minus server clock, in seconds, measured when the scan screen loaded.
+  clockSkewS   Int?
+  lat          Float?
+  lng          Float?
+  gpsAccuracyM Float?
+  /// Straight-line distance from the project's coordinates, when both are known.
+  distanceM    Float?
+  /// The server found the same QR code in the uploaded photo.
+  cardInPhoto  Boolean?
+
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   worker  Worker  @relation(fields: [workerId], references: [id], onDelete: Cascade)
 
   @@unique([workerId, date])
+  @@unique([companyId, clientId])
   @@index([projectId, date])
 }
 
