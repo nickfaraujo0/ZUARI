@@ -6,6 +6,7 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { prisma } from "./db";
 import { isSiteRole } from "./roles";
+import { prefersPhone, VIEW_COOKIE } from "./device";
 
 const COOKIE = "zuari_session";
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -64,4 +65,9 @@ export async function requireUser() {
   if (!u) redirect("/login");
   return u;
 }
-export const homeFor = (u: { role: string }) => (isSiteRole(u.role) ? "/site" : "/dashboard");
+/** Where someone lands after sign-in: site roles always get the phone layout; office roles get it on a phone. */
+export async function homeFor(u: { role: string }) {
+  if (isSiteRole(u.role)) return "/site";
+  const ua = (await headers()).get("user-agent") ?? "";
+  return prefersPhone(ua, (await cookies()).get(VIEW_COOKIE)?.value, u.role) ? "/site" : "/dashboard";
+}

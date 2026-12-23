@@ -12,6 +12,7 @@ import { Avatar, Logo } from "@/components/ui";
 import { NavLinks } from "@/components/nav";
 import { ROLE_LABEL } from "@/lib/utils";
 import { isSiteRole } from "@/lib/roles";
+import { hasPhoneLayout, isPhoneUA } from "@/lib/device";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
@@ -20,7 +21,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (isManager(u)) await maybeEscalate(u.companyId);
   const unread = await prisma.notification.count({ where: { userId: u.id, readAt: null } });
   const caps = [...capsOf(u)];
-  const inApp = ((await headers()).get("user-agent") ?? "").includes("ZuariApp"); // the phone app supplies its own navigation
+  const ua = (await headers()).get("user-agent") ?? "";
+  const inApp = ua.includes("ZuariApp"); // the phone app supplies its own navigation
+  const offerPhone = !inApp && isPhoneUA(ua) && hasPhoneLayout(u.role);
   return (
     <div className="min-h-dvh lg:pl-64 print:pl-0">
       <aside className="fixed inset-y-0 left-0 z-30 hidden print:!hidden w-64 flex-col overflow-y-auto bg-river-deep px-3 py-6 lg:flex">
@@ -28,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <NavLinks caps={caps} />
         <p className="mt-auto px-3 pt-8 text-[10px] uppercase tracking-[0.2em] text-ivory/35">{u.company.name}</p>
       </aside>
+      {offerPhone && <a href="/api/view?to=phone" className="flex items-center justify-center gap-2 bg-river px-4 py-2.5 text-sm font-medium text-ivory print:hidden">You&apos;re on a phone. Switch to the phone view →</a>}
       <header hidden={inApp} className="sticky top-0 z-20 print:hidden flex h-16 items-center gap-3 border-b border-line bg-ivory/90 px-4 backdrop-blur lg:px-8">
         <details className="relative lg:hidden">
           <summary className="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg border border-line bg-white" aria-label="Menu"><Menu className="size-4" /></summary>

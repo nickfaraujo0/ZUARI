@@ -4,7 +4,7 @@ import { Logo } from "@/components/ui";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const u = await getUser();
-  if (u) redirect(homeFor(u));
+  if (u) redirect(await homeFor(u));
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-river-deep text-ivory lg:block">

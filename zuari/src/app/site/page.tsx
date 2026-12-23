@@ -7,11 +7,15 @@ import { HomeBar, TaskCard } from "@/components/site-ui";
 import { Photo } from "@/components/ui";
 import { greeting } from "@/lib/utils";
 import { tFor } from "@/lib/i18n";
+import { isSiteRole } from "@/lib/roles";
+import { OfficeHome } from "@/components/office-home";
 
 export const metadata = { title: "Home" };
 
 export default async function SiteHome() {
   const u = await requireUser();
+  // Directors and project managers get their own phone home: decisions and oversight rather than capture.
+  if (!isSiteRole(u.role)) return <OfficeHome u={u} unread={await prisma.notification.count({ where: { userId: u.id, readAt: null } })} />;
   const [projects, tasks, unread] = await Promise.all([
     prisma.project.findMany({ where: projectScope(u), include: { photos: { where: u.role === "CONTRACTOR" ? { userId: u.id } : {}, orderBy: { takenAt: "desc" }, take: 1, select: { id: true } } }, orderBy: { createdAt: "asc" } }),
     prisma.task.findMany({ where: taskScope(u), include: { project: { select: { name: true } } }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }], take: 100 }),

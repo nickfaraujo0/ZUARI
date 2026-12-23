@@ -7,23 +7,26 @@ import { hasCap, hasFinanceAccess, projectScope } from "./access";
 import type { SessionUser } from "./auth";
 import { addDays, startOfToday } from "./utils";
 
-export type Waiting = { key: string; label: string; title: string; sub: string; amount?: number; since: Date; href: string };
+export type WaitingKind = "po" | "expense" | "bill" | "request" | "pay" | "change";
+export type Waiting = { key: string; kind: WaitingKind; label: string; title: string; sub: string; amount?: number; since: Date; href: string };
 
 /** Things that are stuck until this person acts: approvals for the Director, material requests for managers, payments for finance. */
 export async function waitingOnYou(u: SessionUser, ids: string[]): Promise<Waiting[]> {
   const co = u.companyId, out: Waiting[] = [];
-  const [pos, exps, bills, reqs, toPay] = await Promise.all([
+  const [pos, exps, bills, reqs, toPay, changes] = await Promise.all([
     hasCap(u, "approve_purchase_orders") ? prisma.purchaseOrder.findMany({ where: { companyId: co, projectId: { in: ids }, status: "DRAFT" }, include: { lines: true, supplier: { select: { name: true } }, project: { select: { name: true } } } }) : [],
     hasCap(u, "approve_expenses") ? prisma.expense.findMany({ where: { companyId: co, projectId: { in: ids }, status: "PENDING" }, include: { project: { select: { name: true } } } }) : [],
     hasCap(u, "certify_bills") ? prisma.rABill.findMany({ where: { companyId: co, projectId: { in: ids }, status: "SUBMITTED" }, include: { lines: true, contractor: { select: { name: true } }, project: { select: { name: true } } } }) : [],
     hasCap(u, "manage_operations") ? prisma.materialRequest.findMany({ where: { companyId: co, projectId: { in: ids }, status: "REQUESTED" }, include: { material: true, project: { select: { name: true } }, requestedBy: { select: { name: true } } } }) : [],
     hasCap(u, "record_payments") ? prisma.expense.findMany({ where: { companyId: co, projectId: { in: ids }, status: "APPROVED" }, include: { project: { select: { name: true } } } }) : [],
+    hasCap(u, "approve_change_orders") ? prisma.changeOrder.findMany({ where: { companyId: co, projectId: { in: ids }, status: "PENDING" }, include: { project: { select: { name: true } }, requestedBy: { select: { name: true } } } }) : [],
   ]);
-  for (const p of pos) out.push({ key: p.id, label: "Purchase order", title: `${p.number} · ${p.supplier.name}`, sub: p.project.name, amount: p.lines.reduce((s, l) => s + l.quantity * Number(l.rate), 0), since: p.createdAt, href: `/procurement/${p.id}` });
-  for (const e of exps) out.push({ key: e.id, label: "Expense", title: e.description, sub: e.project.name, amount: Number(e.amount), since: e.createdAt, href: "/expenses" });
-  for (const b of bills) out.push({ key: b.id, label: "Contractor bill", title: `${b.number} · ${b.contractor.name}`, sub: b.project.name, amount: billTotals(b.lines.map((l) => ({ quantity: l.quantity, rate: Number(l.rate) })), b.retentionPct, b.tdsPct, b.gstPct).net, since: b.createdAt, href: `/bills/${b.id}` });
-  for (const r of reqs) out.push({ key: r.id, label: "Material request", title: `${r.quantity} ${r.material.unit} ${r.material.name}`, sub: `${r.project.name} · ${r.requestedBy.name}`, since: r.createdAt, href: "/materials" });
-  for (const e of toPay) out.push({ key: e.id, label: "Ready to pay", title: e.description, sub: e.project.name, amount: Number(e.amount), since: e.createdAt, href: "/payments" });
+  for (const p of pos) out.push({ key: p.id, kind: "po", label: "Purchase order", title: `${p.number} · ${p.supplier.name}`, sub: p.project.name, amount: p.lines.reduce((s, l) => s + l.quantity * Number(l.rate), 0), since: p.createdAt, href: `/procurement/${p.id}` });
+  for (const e of exps) out.push({ key: e.id, kind: "expense", label: "Expense", title: e.description, sub: e.project.name, amount: Number(e.amount), since: e.createdAt, href: "/expenses" });
+  for (const b of bills) out.push({ key: b.id, kind: "bill", label: "Contractor bill", title: `${b.number} · ${b.contractor.name}`, sub: b.project.name, amount: billTotals(b.lines.map((l) => ({ quantity: l.quantity, rate: Number(l.rate) })), b.retentionPct, b.tdsPct, b.gstPct).net, since: b.createdAt, href: `/bills/${b.id}` });
+  for (const r of reqs) out.push({ key: r.id, kind: "request", label: "Material request", title: `${r.quantity} ${r.material.unit} ${r.material.name}`, sub: `${r.project.name} · ${r.requestedBy.name}`, since: r.createdAt, href: "/materials" });
+  for (const e of toPay) out.push({ key: e.id, kind: "pay", label: "Ready to pay", title: e.description, sub: e.project.name, amount: Number(e.amount), since: e.createdAt, href: "/payments" });
+  for (const c of changes) out.push({ key: c.id, kind: "change", label: "Change order", title: `${c.number} · ${c.title}`, sub: `${c.project.name} · ${c.requestedBy.name}${c.daysImpact ? ` · ${c.daysImpact > 0 ? "+" : ""}${c.daysImpact} days` : ""}`, amount: Number(c.amount), since: c.createdAt, href: `/change-orders/${c.id}` });
   return out.sort((a, b) => a.since.getTime() - b.since.getTime()); // longest-waiting first
 }
 

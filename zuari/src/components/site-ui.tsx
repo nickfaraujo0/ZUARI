@@ -10,9 +10,9 @@ export const SiteHeader = ({ title, back = "/site", right }: { title: string; ba
     <h1 className="flex-1 text-base font-semibold">{title}</h1>{right}
   </header>
 );
-export const HomeBar = ({ name, unread }: { name: string; unread: number }) => (
+export const HomeBar = ({ name, unread, label = "ZUARI Site" }: { name: string; unread: number; label?: string }) => (
   <div className="flex items-center justify-between px-5 pt-5">
-    <span className="text-xs font-medium uppercase tracking-[0.3em] text-river">ZUARI Site</span>
+    <span className="text-xs font-medium uppercase tracking-[0.3em] text-river">{label}</span>
     <div className="flex items-center gap-3">
       <Link href="/site/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex size-11 items-center justify-center rounded-full bg-white shadow-card"><Bell className="size-5" />{unread > 0 && <span className="absolute right-2.5 top-2.5 size-2.5 rounded-full bg-laterite ring-2 ring-white" />}</Link>
       <Link href="/site/more" aria-label="Profile"><Avatar name={name} size={44} /></Link>

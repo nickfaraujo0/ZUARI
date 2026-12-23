@@ -36,7 +36,7 @@ export const login = action(async (_u, fd) => {
   const d = z.object({ email, password: z.string().min(1, "Enter your password") }).parse(obj(fd));
   const user = await verifyLogin(d.email, d.password);
   await createSession(user.id, user.tokenVersion);
-  redirect(homeFor(user));
+  redirect(await homeFor(user));
 }, { auth: false });
 
 export async function logout() {
