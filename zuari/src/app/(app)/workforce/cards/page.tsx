@@ -46,7 +46,7 @@ export default async function WorkerCards({ searchParams }: { searchParams: Prom
             <div key={w.id} className="break-inside-avoid">
               <div className="flex h-[54mm] w-[85.6mm] overflow-hidden rounded-[3mm] border border-charcoal/30 bg-white text-charcoal">
                 <div className="flex min-w-0 flex-1 flex-col justify-between p-[3.5mm]">
-                  <div><p className="truncate text-[7pt] font-semibold uppercase tracking-[0.18em] text-river">{company?.name ?? "ZUARI"}</p><p className="text-[6pt] uppercase tracking-[0.2em] text-muted">Worker ID</p></div>
+                  <div><p className="line-clamp-2 text-[7pt] font-semibold uppercase leading-tight tracking-[0.12em] text-river">{company?.name ?? "ZUARI"}</p><p className="text-[6pt] uppercase tracking-[0.2em] text-muted">Worker ID</p></div>
                   <div className="min-w-0"><p className="line-clamp-2 text-[13pt] font-semibold leading-tight">{w.name}</p><p className="mt-0.5 truncate text-[8pt]">{w.trade}</p><p className="truncate text-[7pt] text-muted">{w.contractor?.name ?? "Direct employee"}</p></div>
                   <p className="font-mono text-[6pt] text-muted">ID ···{w.cardCode.slice(-6).toUpperCase()}</p>
                 </div>
