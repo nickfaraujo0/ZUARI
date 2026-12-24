@@ -1,3 +1,4 @@
+import { CUSTOM_ROLES_ENABLED } from "@/lib/roles";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { hasCap } from "@/lib/access";
@@ -8,6 +9,7 @@ import { Card, PageHeader } from "@/components/ui";
 export const metadata = { title: "New role" };
 
 export default async function NewRole() {
+  if (!CUSTOM_ROLES_ENABLED) notFound();
   const u = await requireUser();
   if (!hasCap(u, "manage_company_settings")) notFound();
   const groups = CAP_GROUPS.map((group) => ({ group, caps: CAPABILITIES.filter((c) => c.group === group) }));

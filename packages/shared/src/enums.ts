@@ -3,6 +3,8 @@
  * `npm run check:prisma` fails if the two drift apart.
  */
 export const ROLES = ["DIRECTOR", "PROJECT_MANAGER", "SITE_ENGINEER", "SITE_SUPERVISOR", "CONTRACTOR", "ACCOUNTANT"] as const;
+/** Roles that can be given to people today. The others stay in the schema (so they can return) but nobody holds them. */
+export const ACTIVE_ROLES = ["DIRECTOR", "SITE_ENGINEER", "ACCOUNTANT"] as const;
 export const PROJECT_TYPES = ["RESIDENTIAL", "COMMERCIAL", "HOSPITALITY", "INSTITUTIONAL", "OTHER"] as const;
 export const PROJECT_STATUSES = ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"] as const;
 export const TASK_STATUSES = ["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "VERIFIED"] as const;

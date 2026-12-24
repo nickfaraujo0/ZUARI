@@ -1,3 +1,4 @@
+import { CUSTOM_ROLES_ENABLED } from "@/lib/roles";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
@@ -10,6 +11,7 @@ import { Card, CardHead, EmptyState, LinkButton, PageHeader } from "@/components
 export const metadata = { title: "Roles & permissions" };
 
 export default async function Roles() {
+  if (!CUSTOM_ROLES_ENABLED) notFound();
   const u = await requireUser();
   if (!hasCap(u, "manage_company_settings")) notFound();
   const roles = await prisma.customRole.findMany({ where: { companyId: u.companyId }, include: { _count: { select: { users: true } } }, orderBy: { createdAt: "asc" } });

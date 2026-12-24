@@ -1,3 +1,4 @@
+import { CUSTOM_ROLES_ENABLED } from "@/lib/roles";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -11,6 +12,7 @@ import { Avatar, Card, CardHead, PageHeader } from "@/components/ui";
 export const metadata = { title: "Edit role" };
 
 export default async function EditRole({ params }: { params: Promise<{ id: string }> }) {
+  if (!CUSTOM_ROLES_ENABLED) notFound();
   const u = await requireUser();
   if (!hasCap(u, "manage_company_settings")) notFound();
   const role = await prisma.customRole.findFirst({ where: { id: (await params).id, companyId: u.companyId }, include: { users: { select: { id: true, name: true, email: true } } } });

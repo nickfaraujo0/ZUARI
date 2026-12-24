@@ -19,11 +19,11 @@ const at = (daysAgo: number, h: number, m = 0) => new Date(Math.min(today.getTim
 
 const PEOPLE: Record<string, { name: string; role: Role; title: string; phone: string; contractor?: string }> = {
   nick: { name: "Nick Araujo", role: "DIRECTOR", title: "Director", phone: "+91 98220 10001" },
-  priya: { name: "Priya Naik", role: "PROJECT_MANAGER", title: "Senior Project Manager", phone: "+91 98220 10002" },
-  rohan: { name: "Rohan Desai", role: "PROJECT_MANAGER", title: "Project Manager", phone: "+91 98220 10003" },
-  carlos: { name: "Carlos Fernandes", role: "SITE_SUPERVISOR", title: "Site Supervisor", phone: "+91 98220 10004" },
-  anita: { name: "Anita D'Souza", role: "SITE_SUPERVISOR", title: "Site Engineer", phone: "+91 98220 10005" },
-  joao: { name: "João Pereira", role: "SITE_SUPERVISOR", title: "Site Supervisor", phone: "+91 98220 10006" },
+  priya: { name: "Priya Naik", role: "DIRECTOR", title: "Senior Project Manager", phone: "+91 98220 10002" },
+  rohan: { name: "Rohan Desai", role: "DIRECTOR", title: "Project Manager", phone: "+91 98220 10003" },
+  carlos: { name: "Carlos Fernandes", role: "SITE_ENGINEER", title: "Site Supervisor", phone: "+91 98220 10004" },
+  anita: { name: "Anita D'Souza", role: "SITE_ENGINEER", title: "Site Engineer", phone: "+91 98220 10005" },
+  joao: { name: "João Pereira", role: "SITE_ENGINEER", title: "Site Supervisor", phone: "+91 98220 10006" },
   maria: { name: "Maria Gomes", role: "ACCOUNTANT", title: "Accounts Manager", phone: "+91 98220 10007" },
   vikram: { name: "Vikram Shetty", role: "SITE_ENGINEER", title: "Site Engineer", phone: "+91 98220 10008" },
   suresh: { name: "Suresh Fernandes", role: "CONTRACTOR", title: "Electrical Contractor", phone: "+91 98220 10009", contractor: "Fernandes Electricals" },
@@ -111,7 +111,7 @@ async function main() {
   for (const [name, trade, contact] of [["Fernandes Electricals", "Electrical", "Suresh Fernandes"], ["Goa Plumbing Works", "Plumbing", "Anthony Rodrigues"], ["Konkan Civil Contractors", "Civil & masonry", "Pandurang Naik"], ["Sahyadri Interiors", "Finishing & carpentry", "Meghna Kamat"]] as const)
     CON[name] = (await prisma.contractor.create({ data: { companyId: co.id, name, trade, contactName: contact, phone: "+91 98905 " + String(20000 + Object.keys(CON).length * 111), email: `${trade.split(" ")[0].toLowerCase()}@contractor.demo`, gstin: `30CONTR${1000 + Object.keys(CON).length}F1Z1` } })).id;
   const U: Record<string, string> = {};
-  for (const [k, p] of Object.entries(PEOPLE)) U[k] = (await prisma.user.create({ data: { companyId: co.id, email: email(k), name: p.name, role: p.role, title: p.title, phone: p.phone, phoneKey: phoneKey(p.phone), contractorId: p.contractor ? CON[p.contractor] : null, passwordHash: hash } })).id;
+  for (const [k, p] of Object.entries(PEOPLE)) U[k] = (await prisma.user.create({ data: { companyId: co.id, email: email(k), name: p.name, role: p.role, title: p.title, phone: p.phone, phoneKey: phoneKey(p.phone), contractorId: p.contractor ? CON[p.contractor] : null, passwordHash: hash, active: p.role !== "CONTRACTOR" } })).id; // Contractor logins are retired (three-role setup); the account is kept for history.
 
   // A worked example for the role editor: an Accountant who can also approve purchase orders, unassigned so it doesn't change any seeded person's behaviour.
   await prisma.customRole.create({ data: { companyId: co.id, name: "Regional Approver", description: "An accountant trusted to approve purchase orders directly, without a Director in the loop.", baseRole: "ACCOUNTANT", permissions: ["manage_budget", "record_expenses", "record_payments", "approve_purchase_orders"] } });

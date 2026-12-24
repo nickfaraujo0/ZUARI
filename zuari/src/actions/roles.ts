@@ -7,6 +7,9 @@ import { action, cuid, obj } from "@/lib/action";
 import { assertCap, UserError } from "@/lib/access";
 import { CAP_IDS, type Capability } from "@/lib/permissions";
 import { logActivity } from "@/lib/services";
+import { CUSTOM_ROLES_ENABLED } from "@/lib/roles";
+
+const assertEnabled = () => { if (!CUSTOM_ROLES_ENABLED) throw new UserError("Custom roles are switched off. Use Director, Site Engineer or Accountant."); };
 
 const ROLES = ["DIRECTOR", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "SITE_SUPERVISOR", "CONTRACTOR"] as const;
 const capsField = z.array(z.enum(CAP_IDS as [Capability, ...Capability[]])).default([]);
@@ -17,6 +20,7 @@ function permsFrom(fd: FormData): Capability[] {
 }
 
 export const createRole = action(async (u, fd) => {
+  assertEnabled();
   assertCap(u, "manage_company_settings", "Only people with Company settings can do that.");
   const d = z.object({ name: z.string().min(2, "Name is required").max(60), description: z.string().max(200).optional(), baseRole: z.enum(ROLES) }).parse(obj(fd));
   const permissions = capsField.parse(permsFrom(fd));
@@ -27,6 +31,7 @@ export const createRole = action(async (u, fd) => {
 });
 
 export const updateRole = action(async (u, fd) => {
+  assertEnabled();
   assertCap(u, "manage_company_settings", "Only people with Company settings can do that.");
   const d = z.object({ id: cuid("Role"), name: z.string().min(2, "Name is required").max(60), description: z.string().max(200).optional() }).parse(obj(fd));
   const permissions = capsField.parse(permsFrom(fd));
@@ -39,6 +44,7 @@ export const updateRole = action(async (u, fd) => {
 });
 
 export const deleteRole = action(async (u, fd) => {
+  assertEnabled();
   assertCap(u, "manage_company_settings", "Only people with Company settings can do that.");
   const { id } = z.object({ id: cuid("Role") }).parse(obj(fd));
   const role = await prisma.customRole.findFirst({ where: { id, companyId: u.companyId }, include: { _count: { select: { users: true } } } });
@@ -50,6 +56,7 @@ export const deleteRole = action(async (u, fd) => {
 
 /** Gives someone a custom role's permissions in place of their base role's defaults, or clears it back to those defaults. */
 export const assignRole = action(async (u, fd) => {
+  assertEnabled();
   assertCap(u, "manage_company_settings", "Only people with Company settings can do that.");
   const d = z.object({ userId: cuid("Person"), customRoleId: z.string().optional() }).parse(obj(fd));
   const target = await prisma.user.findFirst({ where: { id: d.userId, companyId: u.companyId } });

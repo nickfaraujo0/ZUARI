@@ -10,6 +10,7 @@ import { hashPassword } from "@/lib/auth";
 import { phoneKey } from "@/lib/phone";
 import { logActivity, notify } from "@/lib/services";
 import { ROLE_LABEL } from "@/lib/utils";
+import { ACTIVE_ROLES } from "@zuari/shared";
 import { isSiteRole } from "@/lib/roles";
 
 export const createUser = action(async (u, fd) => {
@@ -17,21 +18,19 @@ export const createUser = action(async (u, fd) => {
   const d = z.object({
     name: z.string().min(2, "Name is required").max(80),
     email: z.string().email("Enter a valid email address").transform((s) => s.toLowerCase()),
-    role: z.enum(["DIRECTOR", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "SITE_SUPERVISOR", "CONTRACTOR"]),
-    contractorId: z.string().optional(),
+    role: z.enum(ACTIVE_ROLES, { error: "Choose Director, Site Engineer or Accountant." }),
     title: z.string().max(60).optional(),
     phone: z.string().max(30).optional(),
     password: z.string().min(8, "Password must be at least 8 characters").max(100).optional(),
     projectId: z.string().optional(),
   }).parse(obj(fd));
   if (!isDirector(u) && !isSiteRole(d.role)) throw new UserError("Project managers can only add site staff and contractors.");
-  if (d.contractorId && !(await prisma.contractor.findFirst({ where: { id: d.contractorId, companyId: u.companyId } }))) throw new UserError("Choose a contractor from your company.");
   const project = d.projectId ? await assertProject(u, d.projectId) : null;
   if (await prisma.user.findUnique({ where: { email: d.email } })) throw new UserError("An account with this email already exists.");
   const password = d.password ?? `Zu-${randomBytes(4).toString("hex")}`;
   const person = await prisma.user.create({
     data: {
-      companyId: u.companyId, phoneKey: phoneKey(d.phone), email: d.email, name: d.name, role: d.role, contractorId: d.role === "CONTRACTOR" ? d.contractorId : undefined, title: d.title, phone: d.phone, passwordHash: await hashPassword(password),
+      companyId: u.companyId, phoneKey: phoneKey(d.phone), email: d.email, name: d.name, role: d.role, title: d.title, phone: d.phone, passwordHash: await hashPassword(password),
       ...(project ? { memberships: { create: { companyId: u.companyId, projectId: project.id } } } : {}),
     },
   });
@@ -61,6 +60,7 @@ export const setUserActive = action(async (u, fd) => {
   const target = await prisma.user.findFirst({ where: { id: d.userId, companyId: u.companyId } });
   if (!target || target.id === u.id) throw new UserError("You can't change your own access.");
   const active = d.active === "true";
+  if (active && !(ACTIVE_ROLES as readonly string[]).includes(target.role)) throw new UserError(`The ${ROLE_LABEL[target.role]} role has been retired. Add ${target.name} again as a Director, Site Engineer or Accountant.`);
   await prisma.user.update({ where: { id: target.id }, data: { active, ...(active ? {} : { tokenVersion: { increment: 1 } }) } });
   revalidatePath("/", "layout");
   return { message: active ? `${target.name} can sign in again.` : `${target.name} was deactivated and signed out.` };
