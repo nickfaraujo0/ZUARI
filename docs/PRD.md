@@ -16,8 +16,8 @@ ZUARI is a multi-company construction management platform. It connects the offic
 
 It ships as two interfaces on one backend:
 
-- **Command Center** (web, desktop-first) for Directors, Project Managers and Accountants.
-- **ZUARI Site** (native mobile app plus a mobile-web PWA) for Site Supervisors, Site Engineers and Contractors.
+- **Command Center** (web, desktop-first) for Directors and Accountants.
+- **ZUARI Site** (native mobile app plus a mobile-web PWA) for Site Engineers, with a phone layout for Directors (today at a glance, approvals, project status).
 
 Core loop: **PLAN → ASSIGN → BUILD → CAPTURE → VERIFY → ANALYZE → DELIVER**, with data flowing **SITE → CLOUD → OFFICE**.
 
@@ -54,14 +54,13 @@ Construction information is scattered across WhatsApp, Excel, email, paper, pers
 
 | Role | Interface | Primary job | Sees |
 |---|---|---|---|
-| **Director** | Command Center | Oversee the company; approve spend | Whole company |
-| **Project Manager** | Command Center | Run assigned projects day to day | Member projects |
-| **Accountant** | Command Center (finance) | Budgets, expenses, payments | Whole company, read-only on operations |
-| **Site Engineer** | ZUARI Site | Execute and verify work, upload drawings | Member projects, all tasks |
-| **Site Supervisor** | ZUARI Site | Do and record the work | Only tasks assigned to them |
-| **Contractor** | ZUARI Site | External party doing assigned work | Only assigned tasks and own photos; shared documents only |
+| **Director** | Command Center; manager phone layout | Run the company and its projects day to day: operations, team, settings; approve all spend | Whole company |
+| **Site Engineer** | ZUARI Site | Do, record and verify the work: progress, attendance, issues, delays, stock, drawings | Member projects, all tasks |
+| **Accountant** | Command Center (desktop) | Budgets, expenses, payments | Whole company, read-only on operations |
 
-Capabilities (create projects, approve expenses, certify bills, …) are a fixed catalogue. A Director can build **custom roles** that grant or withhold capabilities independent of base role. The base role still decides the app shell and data visibility.
+Any number of people can hold each role. **Project Manager**, **Site Supervisor** and **Contractor** are retired: they stay in the database schema so they could return, but can't be assigned. Existing people were converted (Project Managers → Directors, Site Supervisors → Site Engineers, contractor logins deactivated).
+
+Capabilities (create projects, approve expenses, certify bills, …) are a fixed catalogue, and each role has a standard set. **Custom roles** (capability sets on top of a base role) are built but switched off for now, so everyone has the standard set for their role.
 
 Target customers: construction companies, real-estate developers and general or specialist contractors running several projects at once. Initial market: Goa, India, then Karnataka and Maharashtra.
 
@@ -100,7 +99,7 @@ Status: ✅ built · 🟡 partial · ⬜ not built.
 | A3 | Failed-login throttling per account+address, per account, per address | P0 | ✅ |
 | A4 | Password change, forgot/reset by single-use expiring link, admin reset | P0 | ✅ |
 | A5 | Deactivating a user or changing a password signs out other sessions | P0 | ✅ |
-| A6 | Custom roles with capability sets | P1 | ✅ |
+| A6 | Custom roles with capability sets (built; switched off while ZUARI uses three fixed roles) | P1 | ✅ |
 | A7 | Two-factor authentication | P2 | ⬜ |
 | A8 | Assign a custom role at user creation | P2 | ⬜ |
 
@@ -188,17 +187,17 @@ Status: ✅ built · 🟡 partial · ⬜ not built.
 
 ## 7. Key user journeys
 
-**J1. Supervisor logs progress (no signal).** Opens ZUARI Site → Capture → Progress → takes photos, picks task and block/floor → Submit. With no signal the item is saved on the phone and the user sees it was saved. It uploads when signal returns, exactly once.
+**J1. Site Engineer logs progress (no signal).** Opens ZUARI Site → Capture → Progress → takes photos, picks task and block/floor → Submit. With no signal the item is saved on the phone and the user sees it was saved. It uploads when signal returns, exactly once.
 
-**J2. Issue to resolution.** Supervisor reports an issue with a photo → manager is notified → assigns and tracks it → marks resolved → closed, with full activity history.
+**J2. Issue to resolution.** Site Engineer reports an issue with a photo → the Director is notified → assigns and tracks it → marks resolved → closed, with full activity history.
 
-**J3. Verify work.** Task reaches Completed with photo evidence → if inspections exist, the latest must pass → engineer or manager marks Verified → progress rolls up.
+**J3. Verify work.** Task reaches Completed with photo evidence → if inspections exist, the latest must pass → Site Engineer or Director marks Verified → progress rolls up.
 
 **J4. Spend approval.** Accountant records an expense → Director sees it under Approvals on web or mobile → approves → accountant marks paid → appears in cost overview and Tally export.
 
 **J5. Contractor bill.** Contractor-measured items entered → bill submitted → Director certifies (retention/TDS/GST shown) → finance raises it as an expense.
 
-**J6. Client update.** Manager marks selected photos Share and creates a revocable link → client sees only those photos, no login.
+**J6. Client update.** Director marks selected photos Share and creates a revocable link → client sees only those photos, no login.
 
 ## 8. Success metrics
 

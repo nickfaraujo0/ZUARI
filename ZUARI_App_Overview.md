@@ -6,8 +6,8 @@ ZUARI connects the people running projects from the office with the people build
 
 | Interface | Where it lives | Built for |
 |---|---|---|
-| **Command Center** (web) | `zuari/` — Next.js, desktop-first | Directors, Project Managers, Accountants — planning, control, finance, analysis |
-| **ZUARI Site** (mobile) | `mobile/` — Expo / React Native (plus a mobile-web PWA at `/site/*`) | Site Supervisors, Site Engineers, Contractors — execution and capture |
+| **Command Center** (web) | `zuari/` — Next.js, desktop-first | Directors and Accountants — planning, control, finance, analysis |
+| **ZUARI Site** (mobile) | `mobile/` — Expo / React Native (plus a mobile-web PWA at `/site/*`) | Site Engineers — execution and capture; Directors get a phone layout for approvals and project status |
 
 Core workflow: **PLAN → ASSIGN → BUILD → CAPTURE → VERIFY → ANALYZE → DELIVER**
 Core data flow: **SITE → CLOUD → OFFICE**. A supervisor records what happened; ZUARI structures it; management sees the same record on the desktop.
@@ -50,12 +50,11 @@ Everything works locally without external services; each integration switches on
 
 | Role | Interface | Scope |
 |---|---|---|
-| **Director** | Command Center | Whole company; all capabilities; approves purchase orders and expenses |
-| **Project Manager** | Command Center | Assigned projects: tasks, people, materials, procurement, documents |
-| **Accountant** | Command Center (finance) | Whole company, read-only on operations; budgets, expenses, payments |
-| **Site Engineer** | ZUARI Site | Member projects, all work; verifies tasks, uploads drawings |
-| **Site Supervisor** | ZUARI Site | Only tasks assigned to them; attendance, stock, capture |
-| **Contractor** | ZUARI Site | External: only assigned tasks and own photos; only documents shared with contractors |
+| **Director** | Command Center; on a phone, the manager layout (Today · Approve · Projects) | Whole company; every capability: runs operations (projects, tasks, workforce, materials, procurement, documents), team and settings, finance, and all approvals |
+| **Site Engineer** | ZUARI Site | Member projects, all work in them; records progress, attendance (ID card scan), issues, delays and stock; verifies tasks, uploads drawings |
+| **Accountant** | Command Center (desktop only) | Whole company, read-only on operations; budgets, expenses, payments |
+
+Any number of people can hold each role. Earlier versions also had **Project Manager**, **Site Supervisor** and **Contractor**. They are retired: the values stay in the database schema so they could return, but they can't be assigned, and accounts that held them can't be reactivated. Existing people were converted (Project Managers → Directors, Site Supervisors → Site Engineers, contractor logins deactivated; contractor companies, crews and workers are kept).
 
 **Capabilities** (the fixed catalogue in `@zuari/shared/permissions`), grouped as:
 
@@ -64,9 +63,9 @@ Everything works locally without external services; each integration switches on
 - **Finance:** set budgets · record expenses · record payments
 - **Approvals:** approve purchase orders · approve expenses · approve change orders · certify contractor bills
 
-**Custom roles** (Settings → Roles & permissions) let a Director grant or withhold capabilities independent of someone's base role. The base role still decides the app shell and what data they can *see*; the custom role changes what they may *do*.
+**Custom roles** are switched off for now (`CUSTOM_ROLES_ENABLED` in `src/lib/roles.ts`): the role editor is hidden and everyone has the standard capabilities of their role. Saved custom roles are kept in the database. When switched on, a custom role grants or withholds capabilities on top of a base role; the base role still decides the app shell and what data a person can *see*.
 
-**How authorization works:** it is enforced server-side in one place (`src/lib/access.ts`). Scope helpers inject tenant and membership filters into every query. Directors see the whole company; managers and supervisors see member projects; supervisors see only their assigned tasks. Every server action re-checks role and project access. Pages return 404 rather than revealing another company's data. Clients only use the capability list to show or hide UI.
+**How authorization works:** it is enforced server-side in one place (`src/lib/access.ts`). Scope helpers inject tenant and membership filters into every query. Directors and Accountants see the whole company; Site Engineers see the projects they are members of. Every server action re-checks role and project access. Pages return 404 rather than revealing another company's data. Clients only use the capability list to show or hide UI.
 
 ---
 
@@ -99,7 +98,7 @@ Navigation is grouped as below (items appear according to capabilities).
 ### 4.3 Operations
 - **Tasks** — company-wide task board across projects.
 - **Workforce** — workers, trades, rates; daily **attendance** (present / absent / overtime); one site per worker per day.
-- **Contractors** — contractor records linked to workers and logins.
+- **Contractors** — contractor companies linked to their workers and crews (contractors no longer have their own logins).
 - **Materials** — catalogue plus per-project stock ledger (received − used ± adjustments), low-stock alerts, **material requests** raised from site.
 - **Procurement** — suppliers and **purchase orders**: draft → Director approves → ordered → delivery received (books stock into the ledger).
 - **Suppliers** — supplier directory.
@@ -135,9 +134,9 @@ Navigation is grouped as below (items appear according to capabilities).
 - **Search** — global search across the data a user may see.
 
 ### 4.8 Company administration
-- **Team** — add people, reset passwords (temporary password), deactivate/reactivate, assign custom roles.
+- **Team** — add people as Director, Site Engineer or Accountant, reset passwords (temporary password), deactivate/reactivate.
 - **Settings** — company profile, default phase template, **escalation thresholds**, Tally bank ledger.
-- **Roles & permissions** — create, edit, assign and delete custom roles.
+- **Roles & permissions** — custom roles; switched off for now (see section 3).
 - **Profile** — own details, language, phone number (used for WhatsApp matching), password change, push toggle.
 - **Notifications** — in-app inbox.
 
@@ -153,7 +152,7 @@ Navigation is grouped as below (items appear according to capabilities).
 
 The mobile app is **not** the dashboard made responsive; it prioritises today's tasks, quick capture, minimal typing and large touch targets. The app adapts to who signs in (`shell` returned by the login/profile endpoint):
 
-### 5.1 Site roles (Supervisor, Engineer, Contractor) — native capture UI
+### 5.1 Site Engineer — native capture UI
 Bottom tabs: **Home · Tasks · Capture (+) · More**
 
 | Screen | Purpose |
@@ -168,7 +167,7 @@ Native **server-driven module screens** (`/m/[module]`) list and open detail pag
 
 Mobile web (`/site/*`, installable PWA) additionally covers: add progress, report issue, site update, attendance, delay log, drawings with pinned issues, inspections, safety, materials and requests, inventory, notifications, profile. Its UI is available in **English, Hindi, Marathi and Konkani** (core screens; others fall back to English).
 
-### 5.2 Office roles (Director, PM, Accountant) — native shell, approval-focused
+### 5.2 Office roles (Director, Accountant) — native shell, approval-focused
 Bottom tabs: **Overview · Approvals · Projects · Tasks · More**
 
 - **Overview** — key stats, items waiting on the user, project progress and budget used.
@@ -265,7 +264,7 @@ npx expo start                # a = Android, i = iOS simulator, or scan the QR c
 # Real phone: EXPO_PUBLIC_API_URL=http://<your-mac-ip>:3100 npx expo start
 ```
 
-Demo sign-ins (password `zuari-demo-2026`): Director `nick.araujo@coastalindia.demo`, Project Manager `priya.naik@…`, Supervisor `carlos.fernandes@…`, Accountant `maria.gomes@…`, Engineer `vikram.shetty@…`, Contractor `suresh.fernandes@…` (all `@coastalindia.demo`), plus a second isolated company, `meera.kamat@konkanbuilders.demo`.
+Demo sign-ins (password `zuari-demo-2026`, all `@coastalindia.demo`): Directors `nick.araujo@…`, `priya.naik@…`, `rohan.desai@…`; Site Engineers `carlos.fernandes@…`, `anita.dsouza@…`, `joao.pereira@…`, `vikram.shetty@…`; Accountant `maria.gomes@…`. The contractor login `suresh.fernandes@…` is kept deactivated, plus a second isolated company, `meera.kamat@konkanbuilders.demo`.
 
 Release builds for mobile: `npx eas build --platform all`, then `npx eas submit`.
 

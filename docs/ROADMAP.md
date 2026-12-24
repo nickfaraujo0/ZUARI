@@ -37,7 +37,7 @@ Ordered by what unblocks real users first. Status as of 2026-10-14. Effort is ro
 | # | Item | Effort |
 |---|---|---|
 | 21 | Two-factor authentication; SSO for larger customers | M |
-| 22 | Assign custom role at user creation | S |
+| 22 | Switch custom roles back on; assign one at user creation | S |
 | 23 | Inventory transfer in-transit and receive-confirmation | M |
 | 24 | RFQ / quotation comparison; BOQ engine | L |
 | 25 | GST computation and bank-statement import | L |

@@ -2,22 +2,22 @@
 
 Multi-company construction management platform with two purpose-built interfaces on one backend:
 
-- **Command Center** (`/dashboard`, `/projects/*`) — desktop management for Directors and Project Managers.
-- **ZUARI Site** (`/site/*`) — mobile-first, photo-first capture for Site Supervisors (installable PWA).
+- **Command Center** (`/dashboard`, `/projects/*`) — desktop management for Directors and Accountants.
+- **ZUARI Site** (`/site/*`) — mobile-first, photo-first capture for Site Engineers, plus a phone layout for Directors (installable PWA).
 
 ## Modules
 
 | Area | What it does |
 |---|---|
 | Projects | Dashboard, per-project workspace (overview, timeline, tasks, site, photos, issues, team, documents), portfolio **Timeline**, **Calendar** and **Map** |
-| Workforce | Workers, trades and rates; daily attendance from desktop or ZUARI Site; contractors linked to workers and logins |
+| Workforce | Workers, trades and rates; daily attendance from desktop or ZUARI Site; contractor companies linked to their workers |
 | Materials | Catalogue and per-project stock ledger (received − used ± adjustments), low-stock alerts, material requests from site |
 | Procurement | Suppliers and purchase orders: draft → Director approves → ordered → delivery received (books stock) |
 | Finance | Budget per project and category, expenses (accountant records → Director approves → paid), payments, cost overview (spent / committed / remaining) |
 | Documents | Drawings, contracts, BOQs, invoices, certificates with **version history** and audience control (managers / project team / external) |
 | Insights | **Analytics** (schedule performance, throughput, spend) and auto-assembled printable **Daily Site Report** |
 | Evidence | Photos and issues carry **block / floor / area**, filterable in the gallery |
-| Company | **Settings**: company profile, default phase template, escalation thresholds, Tally bank ledger, **custom roles** |
+| Company | **Settings**: company profile, default phase template, escalation thresholds, Tally bank ledger |
 | Quality | **Inspections** with reusable checklists; failed items raise **snags**; re-inspection resolves them; a task with inspections can't be Verified until its latest inspection passes |
 | Safety | Incidents, near misses, hazards, toolbox talks (with attendees), days-without-incident, PPE checks |
 | Drawings | **Pin issues on a drawing** (desktop and phone); pins are tied to the drawing version |
@@ -36,12 +36,11 @@ Multi-company construction management platform with two purpose-built interfaces
 
 | Role | Interface | Scope |
 |---|---|---|
-| Director | Command Center | Whole company; approves purchase orders and expenses |
-| Project Manager | Command Center | Assigned projects: tasks, people, materials, procurement, documents |
-| Accountant | Command Center (finance) | Whole company, read-only on operations; budgets, expenses, payments |
-| Site Engineer | ZUARI Site | Member projects, all work; verifies tasks, uploads drawings |
-| Site Supervisor | ZUARI Site | Only tasks assigned to them; attendance, stock, capture |
-| Contractor | ZUARI Site | External: only assigned tasks and their own photos; only documents shared with contractors |
+| Director | Command Center; manager phone layout on a phone | Whole company; runs operations (projects, tasks, workforce, materials, procurement, documents), team and settings; all approvals |
+| Site Engineer | ZUARI Site | Member projects, all work; records progress, attendance, issues, delays, stock; verifies tasks, uploads drawings |
+| Accountant | Command Center (desktop only) | Whole company, read-only on operations; budgets, expenses, payments |
+
+Any number of people can hold each role. **Project Manager**, **Site Supervisor** and **Contractor** are retired: they stay in the database schema so they could return, but can't be assigned. Existing people were converted (Project Managers → Directors, Site Supervisors → Site Engineers, contractor logins deactivated).
 
 ## Run it
 
@@ -59,12 +58,9 @@ Copy `.env.example` to `.env` first (set `AUTH_SECRET` with `openssl rand -hex 3
 
 | Role | Email | Lands on |
 |---|---|---|
-| Director | nick.araujo@coastalindia.demo | Command Center |
-| Project Manager | priya.naik@coastalindia.demo | Command Center |
-| Site Supervisor | carlos.fernandes@coastalindia.demo | ZUARI Site (open on a phone or a narrow window) |
+| Director | nick.araujo@coastalindia.demo (also priya.naik, rohan.desai) | Command Center; manager layout on a phone |
+| Site Engineer | carlos.fernandes@coastalindia.demo (also anita.dsouza, joao.pereira, vikram.shetty) | ZUARI Site (open on a phone or a narrow window) |
 | Accountant | maria.gomes@coastalindia.demo | Finance views |
-| Site Engineer | vikram.shetty@coastalindia.demo | ZUARI Site, sees all work |
-| Contractor | suresh.fernandes@coastalindia.demo | ZUARI Site, own tasks only |
 | Second tenant | meera.kamat@konkanbuilders.demo | Isolated company |
 
 Seed photos are generated, stylised construction-stage images (watermarked "ZUARI DEMO IMAGE"), not real site photography.
@@ -104,7 +100,7 @@ node e2e/smoke.mjs      # loads every page as every role; checks status codes, c
 
 - Next.js 16 (App Router) · TypeScript · Tailwind v4 · Prisma 6 · PostgreSQL. No external auth or storage service is required.
 - **Auth:** bcrypt password hashes, signed JWT in an httpOnly cookie. The user row is re-read on every request, so role changes and deactivation take effect immediately.
-- **Authorization is server-side, in one place** (`src/lib/access.ts`): `projectScope`, `taskScope`, `issueScope` inject tenant + membership filters into every query. Directors see the whole company; managers and supervisors see member projects; supervisors see only tasks assigned to them. Every server action re-checks role and project access; pages 404 rather than reveal other tenants' data.
+- **Authorization is server-side, in one place** (`src/lib/access.ts`): `projectScope`, `taskScope`, `issueScope` inject tenant + membership filters into every query. Directors and Accountants see the whole company; Site Engineers see the projects they are members of. Every server action re-checks role and project access; pages 404 rather than reveal other tenants' data.
 - **Tenancy:** every company-owned table has a `companyId` foreign key to `Company` (cascade).
 - **Photos:** validated by magic bytes (JPEG/PNG/WebP, ≤10 MB, ≤8 per submission), compressed client-side to ≤1600 px, stored under `uploads/<company>/<project>/`, and served only through `/api/photos/[id]`, which checks tenant and project access. Swap `src/lib/storage.ts` for S3/Supabase Storage to go to the cloud.
 - **Progress model:** task status ↔ progress rules live in `src/lib/task.ts`; phase progress = mean of its tasks; project progress = mean of phases (`recomputeProgress` in `src/lib/services.ts`).
@@ -121,7 +117,7 @@ node e2e/smoke.mjs      # loads every page as every role; checks status codes, c
 
 - Camera capture (`capture="environment"`) and iOS Safari behaviour are untested on real devices. iOS can evict cached pages and IndexedDB after long inactivity, so very old queued updates on an unused iPhone are not guaranteed.
 - Login throttling counts failures per account+address (5 / 15 min), per account (30 / hour) and per address (20 / 15 min), in the database. It trusts the first `X-Forwarded-For` entry, so run it behind a proxy that sets that header. No two-factor authentication.
-- **Custom roles** (Settings → Roles & permissions, Director-only by default) let you grant or withhold a fixed set of capabilities (approvals, finance, operations, team, company settings) independent of someone's base role. The base role still decides the app shell (desktop vs ZUARI Site) and which projects/tasks they can see — a custom role changes what they're allowed to *do*, not what they can *see*. A role can only be assigned to people whose base role matches what it was built from. Role assignment is on the Team page's "Manage" menu; there's no UI yet to assign a role at the moment someone is created.
+- **Custom roles** are built but switched off (`CUSTOM_ROLES_ENABLED` in `src/lib/roles.ts`); the role editor is hidden and everyone has their role's standard capabilities. Saved custom roles are kept.
 - Files go to an S3-compatible bucket when `S3_BUCKET` is set (see `.env.example`), otherwise to local disk (`UPLOAD_DIR`; needs a persistent volume in production). `npm run storage:migrate` copies existing local files to the bucket. Photos get an 800px WebP thumbnail at upload.
 - Over plain http a production build's Secure cookie is dropped by Safari; set `AUTH_INSECURE_COOKIES=1` for LAN/localhost testing only.
 - Procurement has no RFQ / quotation comparison; there is no BOQ engine, GST/tax computation or bank integration. "Paid" is recorded by hand.

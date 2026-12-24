@@ -64,7 +64,7 @@ Flows: `login` (wrong then right password), `report-issue` (validation, submit),
 
 | Risk | Test |
 |---|---|
-| Cross-tenant and cross-role data leaks | `access.test.ts` (scopes for all 6 roles), `workflow`, `modules`, `roles` e2e |
+| Cross-tenant and cross-role data leaks | `access.test.ts` (scopes for all 6 role values, including the 3 retired ones), `workflow`, `modules`, `roles` e2e |
 | Status/progress rules | `task.test.ts` |
 | Hostile uploads | `storage.test.ts` (magic bytes, names), `storage-s3.test.ts` |
 | Login brute force and lockout abuse | `login.test.ts` (pair/account/address tiers, attacker can't lock the real user out, resets unlock) |

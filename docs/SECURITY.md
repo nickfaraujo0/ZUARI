@@ -8,8 +8,8 @@ Email the project owner privately; don't open a public issue. Include steps to r
 | Concern | Control | Where |
 |---|---|---|
 | Tenant isolation | `companyId` on every company-owned row; scope helpers add it to every query; pages 404 rather than reveal another tenant | `src/lib/access.ts`; e2e `workflow`, `modules` |
-| Role visibility | Directors/Accountants whole company; others by project membership; supervisors/contractors by assigned tasks; contractors own photos only | `access.ts`; unit tests `tests/access.test.ts` |
-| Permissions | Fixed capability catalogue; server action re-checks every time; custom roles replace defaults | `@zuari/shared/permissions`, `assertCap` |
+| Role visibility | Directors/Accountants whole company; Site Engineers by project membership. Only Director, Site Engineer and Accountant can be assigned; accounts with a retired role can't be reactivated | `access.ts`; unit tests `tests/access.test.ts` |
+| Permissions | Fixed capability catalogue; server action re-checks every time; custom roles (switched off for now) replace defaults | `@zuari/shared/permissions`, `assertCap` |
 | Passwords | bcrypt cost 11; unknown emails still hash (no user enumeration by timing) | `lib/auth.ts`, `lib/login.ts` |
 | Brute force | Failures counted per account+address (5/15 min), per account (30/h), per address (20/15 min), in Postgres | `lib/login.ts`, `lib/ratelimit.ts` |
 | Sessions | httpOnly, `sameSite=lax`, `secure` in production cookie (30 d); mobile bearer 7 d with refresh; `tokenVersion` revocation; user row re-read each request | `lib/auth.ts` |

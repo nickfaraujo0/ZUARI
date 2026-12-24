@@ -27,7 +27,7 @@ Source of truth: [`zuari/prisma/schema.prisma`](../zuari/prisma/schema.prisma) (
 
 | Enum | Values |
 |---|---|
-| `Role` | DIRECTOR, PROJECT_MANAGER, SITE_ENGINEER, SITE_SUPERVISOR, CONTRACTOR, ACCOUNTANT |
+| `Role` | DIRECTOR, SITE_ENGINEER, ACCOUNTANT in use. PROJECT_MANAGER, SITE_SUPERVISOR, CONTRACTOR are retired: kept in the enum, not assignable (`ACTIVE_ROLES` in `@zuari/shared`) |
 | `ProjectType` | RESIDENTIAL, COMMERCIAL, HOSPITALITY, INSTITUTIONAL, OTHER |
 | `ProjectStatus` | PLANNING, ACTIVE, ON_HOLD, COMPLETED |
 | `TaskStatus` | NOT_STARTED, IN_PROGRESS, COMPLETED, VERIFIED |

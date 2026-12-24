@@ -10,7 +10,8 @@ import { CAP_LABEL, DEFAULT_CAPS, type Capability, isCapability } from "./permis
 export { UserError };
 
 /*
- * Roles
+ * Roles. Only DIRECTOR, SITE_ENGINEER and ACCOUNTANT can be assigned (ACTIVE_ROLES in @zuari/shared); the other
+ * three are retired but keep their rules here in case they return.
  *  DIRECTOR         everything, whole company
  *  PROJECT_MANAGER  manages assigned projects (tasks, people, procurement, workforce, documents)
  *  ACCOUNTANT       whole company, read-only on operations; owns budgets, expenses, payments

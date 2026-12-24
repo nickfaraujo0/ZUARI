@@ -39,7 +39,7 @@ A `503 "Scheduled jobs are disabled"` means `CRON_SECRET` is unset on the server
 See [SECURITY.md](SECURITY.md#secret-rotation).
 
 ### Adding a user to a company / unlocking someone
-- Add or reset: Team page (Director/PM). A reset prints a temporary password and also clears their login throttling.
+- Add or reset: Team page (Directors). A reset prints a temporary password and also clears their login throttling.
 - Self-service: forgot-password link (needs email configured; otherwise the link is printed in the server log).
 
 ## Incidents

@@ -89,8 +89,8 @@ Files are never public. Client-portal photos go through `/api/share/[token]/phot
 
 Two independent axes, both enforced on the server in `src/lib/access.ts`:
 
-1. **Visibility (structural, by base role).** `projectScope`, `taskScope`, `issueScope`, `photoScope`, `docScope` inject `companyId` and membership filters into every query. Directors and Accountants see the whole company; others see member projects; supervisors/contractors see only their assigned tasks; contractors see only their own photos and external documents.
-2. **Capabilities (what you may do).** A fixed catalogue in `@zuari/shared/permissions`. A custom role *replaces* a user's default capability set. `assertCap` guards actions; pages use `hasCap`.
+1. **Visibility (structural, by base role).** `projectScope`, `taskScope`, `issueScope`, `photoScope`, `docScope` inject `companyId` and membership filters into every query. Directors and Accountants see the whole company; Site Engineers see their member projects. The retired roles (Project Manager, Site Supervisor, Contractor) still have scope rules in the code but nobody holds them.
+2. **Capabilities (what you may do).** A fixed catalogue in `@zuari/shared/permissions`. Each role has a standard set; custom roles (which *replace* it) are switched off for now (`CUSTOM_ROLES_ENABLED` in `src/lib/roles.ts`). `assertCap` guards actions; pages use `hasCap`.
 
 Rules of thumb: every query goes through a scope helper; every action re-checks role and project access; pages 404 rather than reveal another tenant's data.
 
