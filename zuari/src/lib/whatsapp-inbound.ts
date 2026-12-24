@@ -5,6 +5,7 @@ import type { SessionUser } from "./auth";
 import { phoneKey } from "./phone";
 import { logActivity, notify, projectStewards } from "./services";
 import { storeImage } from "./storage";
+import { touch } from "./live";
 import { downloadMedia, sendWhatsApp } from "./whatsapp";
 
 type Msg = { id?: string; from?: string; type?: string; text?: { body?: string }; image?: { id?: string; caption?: string } };
@@ -48,11 +49,13 @@ async function one(m: Msg) {
     await prisma.issue.create({ data: { companyId: u.companyId, projectId: project.id, title, severity: "MEDIUM", reporterId: u.id, photos: photo ? { create: [{ companyId: u.companyId, projectId: project.id, userId: u.id, storageKey: photo.key, mime: photo.mime, size: photo.size }] } : undefined } });
     await logActivity({ companyId: u.companyId, projectId: project.id, actorId: u.id, type: "ISSUE", message: "New issue reported", detail: `${title} (via WhatsApp)` });
     await notify(u.companyId, await projectStewards(u.companyId, project.managerId), { type: "ISSUE_REPORTED", title: "Issue reported", body: `${title} — ${project.name}`, href: `/projects/${project.id}/issues` }, u.id);
+    await touch(u.companyId);
     return void (await sendWhatsApp(m.from, `Issue logged in ${project.name}. Your manager has been notified.`));
   }
   if (!clean && !photo) return void (await sendWhatsApp(m.from, "Add a photo or a short description.\n\n" + HELP));
   await prisma.progressUpdate.create({ data: { companyId: u.companyId, projectId: project.id, userId: u.id, note: clean || null, photos: photo ? { create: [{ companyId: u.companyId, projectId: project.id, userId: u.id, storageKey: photo.key, mime: photo.mime, size: photo.size }] } : undefined } });
   await logActivity({ companyId: u.companyId, projectId: project.id, actorId: u.id, type: photo ? "PHOTOS" : "NOTE", message: photo ? `${u.name} uploaded 1 progress photo` : `${u.name} posted a progress note`, detail: `${project.name} (via WhatsApp)` });
   await notify(u.companyId, await projectStewards(u.companyId, project.managerId), { type: "PROGRESS", title: "Progress submitted", body: `${u.name} · ${project.name}`, href: `/projects/${project.id}/photos` }, u.id);
+  await touch(u.companyId);
   await sendWhatsApp(m.from, `Progress recorded for ${project.name}.`);
 }

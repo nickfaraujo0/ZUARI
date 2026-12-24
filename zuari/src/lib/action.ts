@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { requireUser, type SessionUser } from "./auth";
 import { UserError } from "./access";
+import { touch } from "./live";
 
 export type ActionState = { error?: string; ok?: boolean; message?: string } | null;
 
@@ -11,6 +12,8 @@ export function action(fn: (u: SessionUser, fd: FormData) => Promise<Partial<Non
     try {
       const u = opts.auth === false ? (null as unknown as SessionUser) : await requireUser();
       const r = await fn(u, fd);
+      // Tell other open screens in the company that something changed (see lib/live.ts).
+      if (u && !r?.error) await touch(u.companyId);
       return { ok: true, ...(r ?? {}) };
     } catch (e) {
       const digest = (e as { digest?: string })?.digest;

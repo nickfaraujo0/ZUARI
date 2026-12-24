@@ -6,6 +6,7 @@ import { syncOverdueNotifications } from "@/lib/services";
 import { RegisterSW } from "@/components/register-sw";
 import { I18nProvider } from "@/components/i18n";
 import { SyncStatus } from "@/components/sync-status";
+import { LiveRefresh } from "@/components/live-refresh";
 import { SiteNav } from "@/components/site-nav";
 import { Toaster } from "@/components/toast";
 import { hasCap, projectScope } from "@/lib/access";
@@ -26,7 +27,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   ]);
   return (
     <div className="tap-feedback min-h-dvh bg-stone-200/50">
-      <div className={`relative mx-auto min-h-dvh max-w-[480px] bg-ivory shadow-xl ${inApp ? "pb-6" : "pb-28"}`}><I18nProvider locale={u.locale}>{children}<RegisterSW /><SyncStatus userId={u.id} /><Toaster />{!inApp && <SiteNav unread={unread} office={office} waiting={waiting} canScan={u.role !== "CONTRACTOR" && hasCap(u, "record_site_activity")} />}</I18nProvider></div>
+      <div className={`relative mx-auto min-h-dvh max-w-[480px] bg-ivory shadow-xl ${inApp ? "pb-6" : "pb-28"}`}><I18nProvider locale={u.locale}>{children}<RegisterSW /><SyncStatus userId={u.id} /><LiveRefresh /><Toaster />{!inApp && <SiteNav unread={unread} office={office} waiting={waiting} canScan={u.role !== "CONTRACTOR" && hasCap(u, "record_site_activity")} />}</I18nProvider></div>
     </div>
   );
 }

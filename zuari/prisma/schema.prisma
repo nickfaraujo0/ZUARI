@@ -1157,6 +1157,13 @@ model Warranty {
 }
 
 // De-duplicates inbound WhatsApp deliveries (Meta retries).
+// Live updates: bumped after every change in a company; open screens poll it and refresh when it moves.
+model LiveStamp {
+  companyId String   @id
+  seq       Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
 model WaInbound {
   id        String   @id
   userId    String?

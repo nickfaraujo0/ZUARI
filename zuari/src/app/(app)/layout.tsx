@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LiveRefresh } from "@/components/live-refresh";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Bell, Menu, Search } from "lucide-react";
@@ -60,6 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <main className="mx-auto max-w-[1400px] px-4 py-8 lg:px-8 print:max-w-none print:p-0">{children}</main>
+      <LiveRefresh />
     </div>
   );
 }
