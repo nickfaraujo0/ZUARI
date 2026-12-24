@@ -7,6 +7,7 @@ const sub = z.object({ endpoint: z.string().url().max(600).startsWith("https://"
 
 export async function savePushSubscription(raw: unknown): Promise<{ ok: boolean; error?: string }> {
   const u = await requireUser();
+  if (u.viewer) return { ok: false, error: "Stop viewing as someone else to turn on notifications for this device." };
   const p = sub.safeParse(raw);
   if (!p.success) return { ok: false, error: "Invalid subscription." };
   if ((await prisma.pushSubscription.count({ where: { userId: u.id } })) >= 10) return { ok: false, error: "Too many devices. Turn notifications off on one first." };

@@ -126,6 +126,8 @@ model User {
   name         String
   passwordHash String
   role         Role
+  /// Extra roles this person can switch to (on top of `role`). Given by a Director on the Team page.
+  extraRoles   Role[]    @default([])
   title        String?
   phone        String?
   active       Boolean   @default(true)

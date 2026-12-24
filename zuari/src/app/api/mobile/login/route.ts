@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   try {
     const user = await verifyLogin(b.email, b.password);
     const full = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, include: { company: true, customRole: true } });
-    return Response.json({ token: await signToken(user.id, user.tokenVersion, MOBILE_MAX_AGE), ...profileJson(full) });
+    return Response.json({ token: await signToken(user.id, user.tokenVersion, MOBILE_MAX_AGE), ...profileJson({ ...full, roles: [full.role], viewer: null }) });
   } catch (e) {
     if (e instanceof UserError) return Response.json({ error: e.message }, { status: 401 });
     console.error("[mobile login]", e);

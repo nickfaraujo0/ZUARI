@@ -40,7 +40,7 @@ Multi-company construction management platform with two purpose-built interfaces
 | Site Engineer | ZUARI Site | Member projects, all work; records progress, attendance, issues, delays, stock; verifies tasks, uploads drawings |
 | Accountant | Command Center (desktop only) | Whole company, read-only on operations; budgets, expenses, payments |
 
-Any number of people can hold each role. **Project Manager**, **Site Supervisor** and **Contractor** are retired: they stay in the database schema so they could return, but can't be assigned. Existing people were converted (Project Managers → Directors, Site Supervisors → Site Engineers, contractor logins deactivated).
+Any number of people can hold each role, and a person can hold several (Directors tick extra roles on the Team page; **Switch role** moves between them). Directors can also **view the app as** any active person; actions taken while viewing are logged as done by the Director. **Project Manager**, **Site Supervisor** and **Contractor** are retired: they stay in the database schema so they could return, but can't be assigned. Existing people were converted (Project Managers → Directors, Site Supervisors → Site Engineers, contractor logins deactivated).
 
 ## Run it
 

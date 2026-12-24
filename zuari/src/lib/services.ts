@@ -6,10 +6,25 @@ import { addDays, startOfToday, type Health } from "./utils";
 
 type Tx = Prisma.TransactionClient | typeof prisma;
 
-export const logActivity = (
+/** "done by <Director> while viewing as <person>" when a Director is using the app as someone else; otherwise null. */
+async function viewerNote() {
+  try {
+    const { getUser } = await import("./auth");
+    const u = await getUser();
+    return u?.viewer ? `done by ${u.viewer.name} while viewing as ${u.name}` : null;
+  } catch {
+    return null; // outside a request (seed scripts, cron)
+  }
+}
+
+export const logActivity = async (
   a: { companyId: string; projectId?: string | null; actorId?: string | null; type: string; message: string; detail?: string | null; createdAt?: Date },
   db: Tx = prisma,
-) => db.activityLog.create({ data: { ...a, projectId: a.projectId ?? null, actorId: a.actorId ?? null, detail: a.detail ?? null } });
+) => {
+  const by = await viewerNote();
+  const detail = [a.detail, by].filter(Boolean).join(" · ") || null;
+  return db.activityLog.create({ data: { ...a, projectId: a.projectId ?? null, actorId: a.actorId ?? null, detail } });
+};
 
 export async function notify(
   companyId: string,

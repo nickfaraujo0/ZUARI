@@ -4,6 +4,9 @@ All notable changes. Format follows [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased] — 2026-10
 
+### Added
+- **Several roles per person, and "view as":** a Director can tick extra roles for anyone (including themselves) on the Team page; that person gets **Switch role** (desktop user menu, phone More tab) and works fully in each role, with a "Working as …" strip while not in their main role. Directors can also **view the app as** any active person in the company (Team → Manage, or Switch role): the whole app runs as that person, an amber banner stays on screen with Stop viewing, and anything done is saved as that person with "done by <Director> while viewing as <person>" in the activity log (starting and stopping are logged too). Personal settings (profile, password, push on this device) are blocked while viewing. Both switches are cookies re-checked on every request, so they can't be forged by someone who isn't a Director or doesn't hold the role. Web only; the native app is unchanged. New column `User.extraRoles` (migration `20261224110000_extra_roles`); the demo seed makes Nick also the Accountant.
+
 ### Changed
 - **Three roles:** ZUARI now uses only Director, Site Engineer and Accountant; any number of people can hold each. Directors run operations and approvals (former Project Manager duties). Migration `20261224100000_three_roles` converts existing people: Project Managers → Directors, Site Supervisors → Site Engineers, Contractor logins deactivated and signed out (their contractor companies, crews and workers stay), custom role assignments cleared. The retired roles stay in the schema so they can return; they can't be assigned or reactivated. Custom roles are switched off (`CUSTOM_ROLES_ENABLED` in `lib/roles.ts`); saved ones are kept. The demo seed creates only the three roles.
 

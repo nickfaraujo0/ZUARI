@@ -65,3 +65,17 @@ export const setUserActive = action(async (u, fd) => {
   revalidatePath("/", "layout");
   return { message: active ? `${target.name} can sign in again.` : `${target.name} was deactivated and signed out.` };
 });
+
+/** Directors give someone extra roles they can switch to (on top of their main role). */
+export const setExtraRoles = action(async (u, fd) => {
+  assertCap(u, "manage_company_settings", "Only Directors can change someone's roles.");
+  const id = z.string().min(1).parse(fd.get("userId"));
+  const target = await prisma.user.findFirst({ where: { id, companyId: u.companyId } });
+  if (!target) throw new UserError("Person not found.");
+  const picked = fd.getAll("extraRoles").map(String);
+  const extraRoles = ACTIVE_ROLES.filter((r) => r !== target.role && picked.includes(r));
+  await prisma.user.update({ where: { id: target.id }, data: { extraRoles } });
+  await logActivity({ companyId: u.companyId, actorId: u.id, type: "TEAM", message: `${target.name}'s roles updated`, detail: [ROLE_LABEL[target.role], ...extraRoles.map((r) => ROLE_LABEL[r])].join(", ") });
+  revalidatePath("/", "layout");
+  return { message: extraRoles.length ? `${target.name} can now also work as ${extraRoles.map((r) => ROLE_LABEL[r]).join(" and ")}.` : `${target.name} now has only the ${ROLE_LABEL[target.role]} role.` };
+});

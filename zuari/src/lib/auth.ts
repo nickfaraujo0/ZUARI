@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { prisma } from "./db";
+import type { Role } from "@prisma/client";
 import { isSiteRole } from "./roles";
 import { prefersPhone, VIEW_COOKIE } from "./device";
 
@@ -37,14 +38,25 @@ export async function verifyHandoff(code: string) {
 
 export async function createSession(userId: string, version = 0) {
   const token = await signToken(userId, version);
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" && process.env.AUTH_INSECURE_COOKIES !== "1", path: "/", maxAge: MAX_AGE });
+  const jar = await cookies();
+  jar.delete(ROLE_COOKIE); jar.delete(AS_COOKIE);
+  jar.set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" && process.env.AUTH_INSECURE_COOKIES !== "1", path: "/", maxAge: MAX_AGE });
 }
 export async function destroySession() {
-  (await cookies()).delete(COOKIE);
+  const jar = await cookies();
+  jar.delete(COOKIE); jar.delete(ROLE_COOKIE); jar.delete(AS_COOKIE);
 }
 
-// The user is always re-read from the database, so role changes and deactivation apply immediately.
-export const getUser = cache(async () => {
+/** Cookies for working in another role and for a Director viewing the app as someone else. Both are re-checked on every request. */
+export const ROLE_COOKIE = "zuari-role";
+export const AS_COOKIE = "zuari-as";
+const USER_INCLUDE = { company: true, customRole: true } as const;
+
+/** Every role a person holds: their main role first, then extra roles. */
+export const rolesOf = (u: { role: Role; extraRoles: Role[] }) => [u.role, ...u.extraRoles.filter((r) => r !== u.role)];
+
+/** The signed-in person, before any role switch or "view as". */
+const getRealUser = cache(async () => {
   // A bearer token (mobile app) wins over the cookie. Bearer tokens are never sent automatically by a browser, so they carry no CSRF risk.
   const bearer = (await headers()).get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   const token = bearer ?? (await cookies()).get(COOKIE)?.value;
@@ -52,13 +64,41 @@ export const getUser = cache(async () => {
   try {
     const { payload } = await jwtVerify(token, key(), { algorithms: ["HS256"] });
     if (!payload.sub) return null;
-    const user = await prisma.user.findUnique({ where: { id: payload.sub }, include: { company: true, customRole: true } });
-    return user && user.active && (payload.v ?? -1) === user.tokenVersion ? user : null;
+    const user = await prisma.user.findUnique({ where: { id: payload.sub }, include: USER_INCLUDE });
+    if (!user || !user.active || (payload.v ?? -1) !== user.tokenVersion) return null;
+    return { user, bearer: !!bearer };
   } catch {
     return null;
   }
 });
+
+/**
+ * The person the app acts as for this request. Normally the signed-in person. Two switches change that:
+ * - "Work as" another of their own roles (ROLE_COOKIE): same person, different role and capabilities.
+ * - "View as" (AS_COOKIE, Directors only): the whole app runs as the chosen person; `viewer` is the real Director,
+ *   and anything they do is logged as done by the Director while viewing as that person.
+ * The user is always re-read from the database, so role changes and deactivation apply immediately.
+ */
+export const getUser = cache(async () => {
+  const r = await getRealUser();
+  if (!r) return null;
+  const real = r.user;
+  const roles = rolesOf(real);
+  const me = { ...real, roles, viewer: null as { id: string; name: string } | null };
+  if (r.bearer) return me; // the native app has no switcher
+  const jar = await cookies();
+  const asId = jar.get(AS_COOKIE)?.value;
+  if (asId && asId !== real.id && roles.includes("DIRECTOR")) {
+    const t = await prisma.user.findFirst({ where: { id: asId, companyId: real.companyId, active: true }, include: USER_INCLUDE });
+    if (t) return { ...t, roles: [t.role], viewer: { id: real.id, name: real.name } };
+  }
+  const want = jar.get(ROLE_COOKIE)?.value as Role | undefined;
+  if (want && want !== real.role && roles.includes(want)) return { ...me, role: want, customRole: null };
+  return me;
+});
 export type SessionUser = NonNullable<Awaited<ReturnType<typeof getUser>>>;
+/** The signed-in person themselves, ignoring any role switch or "view as". */
+export const getSignedInUser = async () => (await getRealUser())?.user ?? null;
 
 export async function requireUser() {
   const u = await getUser();

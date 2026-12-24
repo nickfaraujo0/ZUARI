@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live-refresh";
+import { RoleBanner } from "@/components/role-banner";
+import { canSwitch } from "@/lib/switching";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Bell, Menu, Search } from "lucide-react";
@@ -32,6 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <NavLinks caps={caps} />
         <p className="mt-auto px-3 pt-8 text-[10px] uppercase tracking-[0.2em] text-ivory/35">{u.company.name}</p>
       </aside>
+      <RoleBanner u={u} switchHref="/switch" />
       {offerPhone && <a href="/api/view?to=phone" className="flex items-center justify-center gap-2 bg-river px-4 py-2.5 text-sm font-medium text-ivory print:hidden">You&apos;re on a phone. Switch to the phone view →</a>}
       <header hidden={inApp} className="sticky top-0 z-20 print:hidden flex h-16 items-center gap-3 border-b border-line bg-ivory/90 px-4 backdrop-blur lg:px-8">
         <details className="relative lg:hidden">
@@ -54,6 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </summary>
             <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-2 shadow-xl">
               <p className="truncate px-3 py-2 text-xs text-muted">{u.email}</p>
+              {canSwitch(u) && <Link href="/switch" className="block rounded-lg px-3 py-2 text-sm hover:bg-stone-100">{u.roles.includes("DIRECTOR") || u.viewer ? "Switch role / view as…" : "Switch role"}</Link>}
               <Link href="/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-stone-100">Profile &amp; password</Link>
               <SignOut className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-100">Sign out</SignOut>
             </div>

@@ -22,6 +22,10 @@ export { UserError };
 type U = Pick<SessionUser, "role">;
 // Structural: who a person IS, used for data scoping and the site/office app shell. Not affected by custom roles.
 export const isDirector = (u: U) => u.role === "DIRECTOR";
+/** Personal settings (profile, password, this device's notifications) belong to the signed-in person, never to someone a Director is viewing as. */
+export function assertNotViewing(u: { name: string; viewer?: { name: string } | null }) {
+  if (u.viewer) throw new UserError(`You're viewing the app as ${u.name}. Stop viewing to change personal settings.`);
+}
 export const isManager = (u: U) => u.role === "DIRECTOR" || u.role === "PROJECT_MANAGER";
 export const isFinance = (u: U) => u.role === "DIRECTOR" || u.role === "ACCOUNTANT";
 export const isSite = (u: U) => isSiteRole(u.role);

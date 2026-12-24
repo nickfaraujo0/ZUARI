@@ -63,6 +63,8 @@ Any number of people can hold each role. Earlier versions also had **Project Man
 - **Finance:** set budgets · record expenses · record payments
 - **Approvals:** approve purchase orders · approve expenses · approve change orders · certify contractor bills
 
+**Several roles and "view as".** A Director can give anyone extra roles (Team → Manage → *Can also work as*), including themselves; that person switches with **Switch role** (desktop user menu, phone More tab) and works fully in each role. A Director can also **view the app as** any active person in the company: they see exactly that person's projects, tasks and screens, under an amber "Viewing as" banner with *Stop viewing*. Anything they do is saved as that person and the activity log adds "done by <Director> while viewing as <person>". Profile, password and this device's push notifications can't be changed while viewing. Web and PWA only.
+
 **Custom roles** are switched off for now (`CUSTOM_ROLES_ENABLED` in `src/lib/roles.ts`): the role editor is hidden and everyone has the standard capabilities of their role. Saved custom roles are kept in the database. When switched on, a custom role grants or withholds capabilities on top of a base role; the base role still decides the app shell and what data a person can *see*.
 
 **How authorization works:** it is enforced server-side in one place (`src/lib/access.ts`). Scope helpers inject tenant and membership filters into every query. Directors and Accountants see the whole company; Site Engineers see the projects they are members of. Every server action re-checks role and project access. Pages return 404 rather than revealing another company's data. Clients only use the capability list to show or hide UI.
