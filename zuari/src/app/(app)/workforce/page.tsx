@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HardHat, IdCard } from "lucide-react";
+import { CalendarCheck, HardHat, IdCard } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hasCap, projectScope, requireManagerPage } from "@/lib/access";
@@ -35,10 +35,10 @@ export default async function Workforce({ searchParams }: { searchParams: Promis
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const canEdit = hasCap(u, "manage_operations");
   const cardRows = existing.filter((a) => a.method === "CARD");
-  const markers = cardRows.length ? await prisma.user.findMany({ where: { id: { in: [...new Set(cardRows.map((a) => a.markedById))] } }, select: { id: true, name: true } }) : [];
+  const markers = cardRows.length ? await prisma.user.findMany({ where: { id: { in: [...new Set(cardRows.flatMap((a) => [a.markedById, a.confirmedById ?? ""]).filter(Boolean))] } }, select: { id: true, name: true } }) : [];
   return (
     <>
-      <PageHeader title="Workforce" sub="Workers, trades and daily attendance across your sites." actions={<Link href="/workforce/cards" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium hover:bg-stone-50"><IdCard className="size-4" />Print ID cards</Link>} />
+      <PageHeader title="Workforce" sub="Workers, trades and daily attendance across your sites." actions={<div className="flex gap-2"><Link href="/attendance" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium hover:bg-stone-50"><CalendarCheck className="size-4" />Attendance reports</Link><Link href="/workforce/cards" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium hover:bg-stone-50"><IdCard className="size-4" />Print ID cards</Link></div>} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Active workers" value={active.length} sub={`${workers.length - active.length} inactive`} /><Stat label="Present today" value={presentToday} sub="across all sites" />
         <Stat label="Trades" value={new Set(active.map((w) => w.trade)).size} /><Stat label="Labour, last 7 days" value={inr(labour)} sub="from attendance × daily rate" />

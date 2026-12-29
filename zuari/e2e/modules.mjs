@@ -129,7 +129,7 @@ try {
     if ((await eng.request.get(BASE + src)).status() !== 200) throw new Error("engineer could not open a project photo");
   });
   await step("Tenant isolation for the new modules (other company gets 404s)", async () => {
-    const other = await mk(); await login(other, "meera.kamat@konkanbuilders.demo", "zuari-demo-2026"); await other.waitForURL("**/dashboard");
+    const other = await mk(); await login(other, "meera.kamat@konkanbuilders.demo", "12345678"); await other.waitForURL("**/dashboard");
     for (const path of [`/procurement/${poId}`, `/projects/${pid}/documents`, `/projects/${pid}/edit`]) { const r = await other.goto(BASE + path); if (!(await isNotFound(other, r))) throw new Error(`${path} → ${r.status()}`); }
     await other.goto(`${BASE}/budget`); await gone(other, `Modules Villa ${run}`); await other.goto(`${BASE}/suppliers`); await gone(other, "Test Cement Co");
     await other.goto(`${BASE}/workforce`); await gone(other, "Worker One");

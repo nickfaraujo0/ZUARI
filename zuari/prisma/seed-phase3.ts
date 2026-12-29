@@ -23,34 +23,34 @@ export async function seedPhase3({ prisma, co, U, day, at }: Ctx) {
     if (!o.open) await logActivity({ companyId: co, projectId: ins.projectId, actorId: U[by], type: "INSPECTION", message: fails.length ? `Inspection failed: ${template}` : `Inspection passed: ${template}`, detail: P[project].name, createdAt: new Date(created.getTime() + 40 * 60000) });
     return ins;
   };
-  await inspect(DONA, "Electrical rough-in", "Conduit laying — first floor", "vikram", 6, { loc: ["Main house", "First floor", "Corridor"] });
-  await inspect(DONA, "PPE & site safety", null, "vikram", 3);
-  await inspect(DONA, "Plumbing pressure test", "Drainage and soil pipes", "vikram", 1, { fails: [2], loc: ["Main house", "Ground floor", "Bathrooms"], notes: { 2: "Pressure dropped 0.4 bar in 30 min at the WC joint" } });
-  await inspect(CAND, "Brickwork / blockwork", "First floor brickwork", "anita", 9, { loc: ["Main house", "First floor", "All rooms"] });
-  const bad = await inspect(PAN, "Pre-pour check", "Ground floor slab", "joao", 4, { fails: [1, 3], loc: ["Block A", "Ground floor", "Slab"], notes: { 1: "Stirrup spacing wider than drawing at C4, C5", 3: "Two sleeves missing near grid D" } });
-  await inspect(PAN, "Pre-pour check", "Ground floor slab", "joao", 0, { open: true, parent: bad.id, onlyItems: [tpl["Pre-pour check"].items[1], tpl["Pre-pour check"].items[3]], loc: ["Block A", "Ground floor", "Slab"] });
+  await inspect(DONA, "Electrical rough-in", "Conduit laying — first floor", "vivek", 6, { loc: ["Main house", "First floor", "Corridor"] });
+  await inspect(DONA, "PPE & site safety", null, "vivek", 3);
+  await inspect(DONA, "Plumbing pressure test", "Drainage and soil pipes", "vivek", 1, { fails: [2], loc: ["Main house", "Ground floor", "Bathrooms"], notes: { 2: "Pressure dropped 0.4 bar in 30 min at the WC joint" } });
+  await inspect(CAND, "Brickwork / blockwork", "First floor brickwork", "vivek", 9, { loc: ["Main house", "First floor", "All rooms"] });
+  const bad = await inspect(PAN, "Pre-pour check", "Ground floor slab", "vivek", 4, { fails: [1, 3], loc: ["Block A", "Ground floor", "Slab"], notes: { 1: "Stirrup spacing wider than drawing at C4, C5", 3: "Two sleeves missing near grid D" } });
+  await inspect(PAN, "Pre-pour check", "Ground floor slab", "vivek", 0, { open: true, parent: bad.id, onlyItems: [tpl["Pre-pour check"].items[1], tpl["Pre-pour check"].items[3]], loc: ["Block A", "Ground floor", "Slab"] });
 
   // ── Safety ──
   const inc = (project: string, kind: "INCIDENT" | "NEAR_MISS" | "HAZARD", severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL", description: string, by: string, daysAgo: number, o: { injured?: number; closed?: boolean; actions?: string; loc?: [string, string] } = {}) =>
     prisma.safetyIncident.create({ data: { companyId: co, projectId: P[project].id, kind, severity, description, reportedById: U[by], injuredCount: o.injured ?? 0, closed: o.closed ?? false, closedAt: o.closed ? at(Math.max(0, daysAgo - 1), 16) : null, actionsTaken: o.actions, block: o.loc?.[0], floor: o.loc?.[1], createdAt: at(daysAgo, 10) } });
-  await inc(DONA, "NEAR_MISS", "MEDIUM", "Plank slipped from first-floor scaffold; nobody below at the time", "carlos", 12, { closed: true, actions: "Scaffold re-tied and inspected; toolbox talk held", loc: ["Main house", "First floor"] });
-  await inc(CAND, "HAZARD", "HIGH", "Open trench near the gate without barricade", "anita", 2, { loc: ["Boundary", "Ground"] });
-  await inc(PAN, "INCIDENT", "MEDIUM", "Worker cut finger while handling steel bars; first aid given on site", "joao", 21, { injured: 1, closed: true, actions: "Gloves issued to all bar benders; PPE check added weekly" });
+  await inc(DONA, "NEAR_MISS", "MEDIUM", "Plank slipped from first-floor scaffold; nobody below at the time", "vivek", 12, { closed: true, actions: "Scaffold re-tied and inspected; toolbox talk held", loc: ["Main house", "First floor"] });
+  await inc(CAND, "HAZARD", "HIGH", "Open trench near the gate without barricade", "vivek", 2, { loc: ["Boundary", "Ground"] });
+  await inc(PAN, "INCIDENT", "MEDIUM", "Worker cut finger while handling steel bars; first aid given on site", "vivek", 21, { injured: 1, closed: true, actions: "Gloves issued to all bar benders; PPE check added weekly" });
   const workers = await prisma.worker.findMany({ where: { companyId: co }, orderBy: { name: "asc" } });
   const talk = async (project: string, topic: string, by: string, daysAgo: number, pick: (w: { name: string }, i: number) => boolean) => {
     const t = await prisma.toolboxTalk.create({ data: { companyId: co, projectId: P[project].id, topic, conductedById: U[by], date: day(-daysAgo), createdAt: at(daysAgo, 8) } });
     await prisma.toolboxAttendee.createMany({ data: workers.filter(pick).map((w) => ({ talkId: t.id, workerId: w.id })) });
   };
-  await talk(DONA, "Working at height and scaffold checks", "carlos", 11, (_w, i) => i % 2 === 0);
-  await talk(DONA, "PPE: helmets, shoes and gloves", "carlos", 3, (_w, i) => i % 3 !== 0);
-  await talk(PAN, "Handling and cutting steel safely", "joao", 20, (_w, i) => i % 2 === 1);
-  await talk(CAND, "Excavation safety and barricading", "anita", 1, (_w, i) => i % 3 === 0);
+  await talk(DONA, "Working at height and scaffold checks", "vivek", 11, (_w, i) => i % 2 === 0);
+  await talk(DONA, "PPE: helmets, shoes and gloves", "vivek", 3, (_w, i) => i % 3 !== 0);
+  await talk(PAN, "Handling and cutting steel safely", "vivek", 20, (_w, i) => i % 2 === 1);
+  await talk(CAND, "Excavation safety and barricading", "vivek", 1, (_w, i) => i % 3 === 0);
 
   // ── Delays ──
   const delay = (project: string, dAgo: number, cause: "WEATHER" | "MATERIAL" | "APPROVAL" | "LABOUR" | "DESIGN", days: number, note: string, by: string) => prisma.delayLog.create({ data: { companyId: co, projectId: P[project].id, date: day(-dAgo), cause, days, note, createdById: U[by] } });
-  await delay(DONA, 40, "WEATHER", 1, "Heavy rain — concreting stopped", "carlos"); await delay(DONA, 39, "WEATHER", 1, "Site waterlogged", "carlos"); await delay(DONA, 22, "MATERIAL", 2, "Tiles delivery late from supplier", "priya");
-  await delay(CAND, 15, "LABOUR", 2, "Masons on festival leave", "anita"); await delay(CAND, 30, "APPROVAL", 3, "Waiting for panchayat approval of boundary wall", "priya");
-  await delay(PAN, 18, "WEATHER", 1, "Heavy rain — piling yard flooded", "joao"); await delay(PAN, 17, "WEATHER", 1, "Heavy rain continued", "joao");
+  await delay(DONA, 40, "WEATHER", 1, "Heavy rain — concreting stopped", "vivek"); await delay(DONA, 39, "WEATHER", 1, "Site waterlogged", "vivek"); await delay(DONA, 22, "MATERIAL", 2, "Tiles delivery late from supplier", "blasio");
+  await delay(CAND, 15, "LABOUR", 2, "Masons on festival leave", "vivek"); await delay(CAND, 30, "APPROVAL", 3, "Waiting for panchayat approval of boundary wall", "blasio");
+  await delay(PAN, 18, "WEATHER", 1, "Heavy rain — piling yard flooded", "vivek"); await delay(PAN, 17, "WEATHER", 1, "Heavy rain continued", "vivek");
 
   // ── Quantity-measured tasks & weather-sensitive work ──
   for (const [n, title, total, done, unit] of [[CAND, "Boundary wall", 120, 72, "m"], [PAN, "Ground floor slab", 250, 200, "m³"], [PAN, "Basement block work", 900, 540, "m²"]] as const)
@@ -65,12 +65,12 @@ export async function seedPhase3({ prisma, co, U, day, at }: Ctx) {
   }
 
   // ── Client portal (fixed demo token) + curated photos ──
-  await prisma.clientShare.create({ data: { companyId: co, projectId: P[DONA].id, tokenHash: createHash("sha256").update(DEMO_SHARE_TOKEN).digest("hex"), label: "Mr & Mrs Kamat", createdById: U.priya } });
+  await prisma.clientShare.create({ data: { companyId: co, projectId: P[DONA].id, tokenHash: createHash("sha256").update(DEMO_SHARE_TOKEN).digest("hex"), label: "Mr & Mrs Kamat", createdById: U.blasio } });
   const recent = await prisma.progressPhoto.findMany({ where: { projectId: P[DONA].id, inspectionId: null }, orderBy: { takenAt: "desc" }, take: 9, select: { id: true } });
   await prisma.progressPhoto.updateMany({ where: { id: { in: recent.map((r) => r.id) } }, data: { clientVisible: true } });
 
   // ── Issue pinned on a drawing ──
   const plan = await prisma.document.findFirst({ where: { projectId: P[DONA].id, title: "Ground floor plan" } });
-  if (plan) await prisma.issue.create({ data: { companyId: co, projectId: P[DONA].id, title: "Kitchen door swing collides with island", description: "Door cannot open fully; consider sliding door.", severity: "MEDIUM", reporterId: U.vikram, documentId: plan.id, pinX: 0.62, pinY: 0.28, docVersion: plan.currentVersion, createdAt: at(4, 15) } });
+  if (plan) await prisma.issue.create({ data: { companyId: co, projectId: P[DONA].id, title: "Kitchen door swing collides with island", description: "Door cannot open fully; consider sliding door.", severity: "MEDIUM", reporterId: U.vivek, documentId: plan.id, pinX: 0.62, pinY: 0.28, docVersion: plan.currentVersion, createdAt: at(4, 15) } });
   console.log("  ✓ Phase 3 (inspections, safety, delays, quantities, warranties, client link, pins)");
 }

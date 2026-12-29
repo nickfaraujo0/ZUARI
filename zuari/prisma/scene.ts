@@ -77,3 +77,28 @@ ${rooms.join("\n")}
 <rect x="900" y="830" width="440" height="130" fill="#fff" stroke="#123C36" stroke-width="2"/><text x="920" y="868" font-family="serif" font-size="30" fill="#123C36">${title}</text><text x="920" y="900" font-family="sans-serif" font-size="16" fill="#6B7572">Scale 1:100 · Rev ${rev} · ZUARI DEMO DRAWING</text><text x="920" y="928" font-family="sans-serif" font-size="14" fill="#6B7572">Coastal India Constructions</text></svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
+
+/** A stylised ID-card check-in photo for demo attendance: a figure in a hard hat holding up a card. No real faces. */
+export async function checkinPhoto(name: string, seed: number): Promise<Buffer> {
+  const r = rng(seed * 6007 + 13), W = 720, H = 960;
+  const skin = ["#8d5a3b", "#a86b45", "#6f4630", "#b97c52"][Math.floor(r() * 4)];
+  const shirt = ["#2f5d8a", "#7a4a2a", "#3f6868", "#8a2f2f", "#5a5a2f"][Math.floor(r() * 5)];
+  const hat = ["#f2b705", "#f5f5f0", "#e8742a"][Math.floor(r() * 3)];
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0dc"/><stop offset="1" stop-color="#e8dcc4"/></linearGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#bg)"/>
+<rect x="0" y="${560 + r() * 40}" width="${W}" height="400" fill="#b9a888" opacity=".6"/>
+<path d="M150 960 Q 160 640 360 620 Q 560 640 570 960Z" fill="${shirt}"/>
+<rect x="320" y="540" width="80" height="100" fill="${skin}"/>
+<ellipse cx="360" cy="440" rx="120" ry="140" fill="${skin}"/>
+<path d="M230 400 Q 240 260 360 255 Q 480 260 490 400Z" fill="${hat}"/><rect x="215" y="390" width="290" height="26" rx="12" fill="${hat}"/>
+<g transform="translate(${250 + r() * 30} 690) rotate(${-6 + r() * 12})"><rect width="230" height="150" rx="12" fill="#f5f2ea" stroke="#123c36" stroke-width="4"/>
+<rect x="14" y="14" width="70" height="70" fill="#123c36"/><rect x="24" y="24" width="20" height="20" fill="#f5f2ea"/><rect x="54" y="54" width="20" height="20" fill="#f5f2ea"/>
+<text x="96" y="40" font-family="sans-serif" font-size="16" font-weight="700" fill="#123c36">ZUARI</text>
+<text x="96" y="64" font-family="sans-serif" font-size="13" fill="#123c36">${esc(name.split(" ")[0])}</text>
+<text x="14" y="128" font-family="sans-serif" font-size="12" fill="#6b7572">WORKER ID</text></g>
+<ellipse cx="${300 + r() * 20}" cy="770" rx="36" ry="26" fill="${skin}"/>
+<text x="${W - 20}" y="${H - 18}" text-anchor="end" font-family="sans-serif" font-size="14" letter-spacing="3" fill="#fff" opacity=".7">ZUARI DEMO IMAGE</text></svg>`;
+  return sharp(Buffer.from(svg)).jpeg({ quality: 72 }).toBuffer();
+}

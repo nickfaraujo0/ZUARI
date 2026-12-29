@@ -1,13 +1,13 @@
 // Client-side outbox: submissions made without signal are stored in IndexedDB (photos included)
 // and uploaded automatically later. Each item carries a clientId so the server can de-duplicate retries.
 import { reportIssue, submitProgress, submitSiteUpdate } from "@/actions/capture";
-import { markByCard } from "@/actions/workforce";
+import { checkOutByCard, markByCard } from "@/actions/workforce";
 
-export type Kind = "progress" | "issue" | "update" | "card";
+export type Kind = "progress" | "issue" | "update" | "card" | "cardout";
 export type OutboxItem = { id: string; userId: string; kind: Kind; label: string; fields: [string, string][]; photos: File[]; createdAt: number; error?: string };
 
 const DB = "zuari-outbox", STORE = "items";
-const ACTIONS = { progress: submitProgress, issue: reportIssue, update: submitSiteUpdate, card: markByCard } as const;
+const ACTIONS = { progress: submitProgress, issue: reportIssue, update: submitSiteUpdate, card: markByCard, cardout: checkOutByCard } as const;
 const changed = () => window.dispatchEvent(new Event("zuari-outbox"));
 
 function open(): Promise<IDBDatabase> {

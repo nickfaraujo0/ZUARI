@@ -99,7 +99,7 @@ export function TodayCard({ rows }: { rows: T[] }) {
   if (!rows.length) return null;
   return (
     <Card>
-      <CardHead title="Today on site" sub="Attendance, photos and updates so far" />
+      <CardHead title="Today on site" sub="Attendance, photos and updates so far" action={<Link href="/attendance" className="text-xs font-medium text-river hover:underline">Attendance report</Link>} />
       <ul className="divide-y divide-line/70 border-t border-line/70">
         {rows.map((r) => {
           const marked = r.present + r.half + r.absent > 0;

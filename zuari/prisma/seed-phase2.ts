@@ -1,12 +1,12 @@
 // Demo data for the Phase-2 modules: workforce, materials, procurement, finance, documents, map, locations.
 import type { PrismaClient, ExpenseCategory, ExpenseStatus, PoStatus } from "@prisma/client";
 import { plan } from "./scene";
+import { seedAttendance } from "./seed-attendance";
 import { storeDocument } from "../src/lib/storage";
 import { logActivity } from "../src/lib/services";
 
 type Ctx = { prisma: PrismaClient; co: string; U: Record<string, string>; day: (n: number) => Date; at: (daysAgo: number, h: number, m?: number) => Date; IST: number };
 
-const rand = (seed: number) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 const L = (lakhs: number) => Math.round(lakhs * 100000);
 
 function pdf(lines: string[]) {
@@ -23,7 +23,7 @@ function pdf(lines: string[]) {
 export async function seedPhase2({ prisma, co, U, day, at, IST }: Ctx) {
   const P = Object.fromEntries((await prisma.project.findMany({ where: { companyId: co } })).map((p) => [p.name, p]));
   const DONA = "Dona Paula Villa", CAND = "Candolim Residence", PAN = "Panaji Commercial Centre";
-  const mgr: Record<string, string> = { [DONA]: U.priya, [CAND]: U.priya, [PAN]: U.rohan };
+  const mgr: Record<string, string> = { [DONA]: U.blasio, [CAND]: U.blasio, [PAN]: U.nick };
   const CON = Object.fromEntries((await prisma.contractor.findMany({ where: { companyId: co } })).map((c) => [c.name, c.id]));
 
   // ── Company profile & map coordinates ──
@@ -39,23 +39,9 @@ export async function seedPhase2({ prisma, co, U, day, at, IST }: Ctx) {
   for (const [k, name, unit, cat, reorder] of [["cement", "Cement OPC 53", "bags", "Cement", 100], ["steel", "TMT steel Fe500", "t", "Steel", 2], ["sand", "River sand", "m³", "Aggregates", 10], ["agg", "Aggregate 20 mm", "m³", "Aggregates", 10], ["brick", "Red laterite bricks", "nos", "Masonry", 2000], ["tile", "Vitrified tiles 2×2", "boxes", "Finishing", 30], ["conduit", "PVC conduit 25 mm", "m", "Electrical", 200], ["wire", "Copper wire 2.5 sq mm", "coils", "Electrical", 5], ["cpvc", "CPVC pipe 1 in", "m", "Plumbing", 100], ["putty", "Wall putty", "bags", "Finishing", 20], ["paint", "Emulsion paint", "litres", "Finishing", 40], ["wproof", "Waterproofing compound", "kg", "Plumbing", 50]] as const)
     M[k] = (await prisma.material.create({ data: { companyId: co, name, unit, category: cat, reorderLevel: reorder } })).id;
 
-  // ── Workers & attendance ──
-  const workers: [string, string, number, string | null, string][] = [
-    ["Ramesh Gaonkar", "Mason", 900, null, DONA], ["Sunil Naik", "Mason", 900, null, DONA], ["Prakash Velip", "Helper", 600, null, DONA], ["Anil Kamat", "Helper", 600, null, DONA],
-    ["Deepak Shirodkar", "Electrician", 1000, "Fernandes Electricals", DONA], ["Manoj Salgaonkar", "Plumber", 950, "Goa Plumbing Works", DONA], ["Rajesh Fal Desai", "Carpenter", 1000, "Sahyadri Interiors", DONA], ["Vinod Borkar", "Painter", 850, "Sahyadri Interiors", DONA],
-    ["Santosh Parab", "Mason", 900, "Konkan Civil Contractors", CAND], ["Ganesh Mandrekar", "Helper", 600, "Konkan Civil Contractors", CAND], ["Lucas Fernandes", "Bar bender", 850, null, CAND], ["Ashok Gawas", "Electrician", 1000, "Fernandes Electricals", CAND], ["Ismail Shaikh", "Helper", 600, null, CAND],
-    ["Dattaram Kerkar", "Mason", 900, "Konkan Civil Contractors", PAN], ["Yogesh Lotlikar", "Mason", 900, null, PAN], ["Nilesh Chodankar", "Bar bender", 850, null, PAN], ["Ravi Kumar", "Helper", 600, null, PAN], ["Salim Khan", "Helper", 600, null, PAN], ["Bhaskar Sawant", "Machine operator", 1100, null, PAN], ["Mahesh Raut", "Helper", 600, null, PAN],
-  ];
-  const r = rand(11);
-  for (const [name, trade, rate, con, home] of workers) {
-    const w = await prisma.worker.create({ data: { companyId: co, name, trade, dailyRate: rate, contractorId: con ? CON[con] : null, phone: "+91 97650 " + String(10000 + Math.floor(r() * 89999)) } });
-    for (let i = 0; i < 14; i++) {
-      const d = day(-i);
-      if (new Date(d.getTime() + IST).getUTCDay() === 0) continue; // Sundays off
-      const x = r(), status = x < 0.82 ? "PRESENT" : x < 0.92 ? "HALF" : "ABSENT";
-      await prisma.attendance.create({ data: { companyId: co, projectId: P[home].id, workerId: w.id, date: d, status, overtimeHours: status === "PRESENT" && r() < 0.2 ? 2 : 0, markedById: home === PAN ? U.joao : home === CAND ? U.anita : U.carlos } });
-    }
-  }
+  // ── Workers & attendance (see seed-attendance.ts) ──
+  const located = Object.fromEntries((await prisma.project.findMany({ where: { companyId: co }, select: { id: true, name: true, latitude: true, longitude: true } })).map((p) => [p.name, p]));
+  await seedAttendance({ prisma, co, U, day, IST, P: located, CON });
 
   // ── Purchase orders (+ stock received for delivered ones) ──
   let poN = 0;
@@ -77,22 +63,22 @@ export async function seedPhase2({ prisma, co, U, day, at, IST }: Ctx) {
   // ── Other stock movements (received without PO, and consumption) ──
   const tx = (project: string, mk: string, type: "RECEIVED" | "CONSUMED", quantity: number, daysAgo: number, by: string, note?: string) =>
     prisma.materialTxn.create({ data: { companyId: co, projectId: P[project].id, materialId: M[mk], type, quantity, userId: U[by], note, createdAt: at(daysAgo, 12) } });
-  await tx(DONA, "conduit", "CONSUMED", 380, 9, "carlos", "GF + FF conduits"); await tx(DONA, "wire", "CONSUMED", 7, 5, "carlos");
-  await tx(DONA, "tile", "RECEIVED", 150, 20, "carlos", "Challan 4471"); await tx(DONA, "tile", "CONSUMED", 128, 8, "carlos", "Ground floor");
-  await tx(DONA, "putty", "RECEIVED", 40, 25, "carlos"); await tx(DONA, "putty", "CONSUMED", 30, 4, "carlos");
-  await tx(CAND, "cement", "CONSUMED", 210, 10, "anita", "Boundary wall + partitions"); await tx(CAND, "sand", "RECEIVED", 40, 18, "anita"); await tx(CAND, "sand", "CONSUMED", 28, 6, "anita");
-  await tx(CAND, "brick", "RECEIVED", 8000, 24, "anita"); await tx(CAND, "brick", "CONSUMED", 5200, 5, "anita");
-  await tx(PAN, "cement", "RECEIVED", 500, 30, "joao"); await tx(PAN, "cement", "CONSUMED", 470, 3, "joao", "GF slab pour");
-  await tx(PAN, "steel", "RECEIVED", 18, 35, "joao"); await tx(PAN, "steel", "CONSUMED", 15.4, 3, "joao");
+  await tx(DONA, "conduit", "CONSUMED", 380, 9, "vivek", "GF + FF conduits"); await tx(DONA, "wire", "CONSUMED", 7, 5, "vivek");
+  await tx(DONA, "tile", "RECEIVED", 150, 20, "vivek", "Challan 4471"); await tx(DONA, "tile", "CONSUMED", 128, 8, "vivek", "Ground floor");
+  await tx(DONA, "putty", "RECEIVED", 40, 25, "vivek"); await tx(DONA, "putty", "CONSUMED", 30, 4, "vivek");
+  await tx(CAND, "cement", "CONSUMED", 210, 10, "vivek", "Boundary wall + partitions"); await tx(CAND, "sand", "RECEIVED", 40, 18, "vivek"); await tx(CAND, "sand", "CONSUMED", 28, 6, "vivek");
+  await tx(CAND, "brick", "RECEIVED", 8000, 24, "vivek"); await tx(CAND, "brick", "CONSUMED", 5200, 5, "vivek");
+  await tx(PAN, "cement", "RECEIVED", 500, 30, "vivek"); await tx(PAN, "cement", "CONSUMED", 470, 3, "vivek", "GF slab pour");
+  await tx(PAN, "steel", "RECEIVED", 18, 35, "vivek"); await tx(PAN, "steel", "CONSUMED", 15.4, 3, "vivek");
 
   // ── Material requests ──
   const mr = (project: string, mk: string, quantity: number, status: "REQUESTED" | "APPROVED" | "ORDERED", by: string, daysAgo: number, poId?: string, note?: string) =>
     prisma.materialRequest.create({ data: { companyId: co, projectId: P[project].id, materialId: M[mk], quantity, status, requestedById: U[by], decidedById: status === "REQUESTED" ? null : mgr[project], poId, note, neededBy: day(6), createdAt: at(daysAgo, 9) } });
-  await mr(DONA, "conduit", 300, "REQUESTED", "carlos", 0, undefined, "First floor bedrooms — running short");
-  await mr(DONA, "wproof", 80, "APPROVED", "carlos", 1, undefined, "Bathroom waterproofing starts tomorrow");
-  await mr(CAND, "cement", 150, "REQUESTED", "anita", 0);
-  await mr(PAN, "steel", 4, "ORDERED", "joao", 7, po5.id);
-  await prisma.notification.create({ data: { companyId: co, userId: U.priya, type: "MATERIAL_REQUEST", title: "Material requested", body: "300 m PVC conduit 25 mm — Dona Paula Villa", href: "/materials", createdAt: at(0, 9) } });
+  await mr(DONA, "conduit", 300, "REQUESTED", "vivek", 0, undefined, "First floor bedrooms — running short");
+  await mr(DONA, "wproof", 80, "APPROVED", "vivek", 1, undefined, "Bathroom waterproofing starts tomorrow");
+  await mr(CAND, "cement", 150, "REQUESTED", "vivek", 0);
+  await mr(PAN, "steel", 4, "ORDERED", "vivek", 7, po5.id);
+  await prisma.notification.create({ data: { companyId: co, userId: U.blasio, type: "MATERIAL_REQUEST", title: "Material requested", body: "300 m PVC conduit 25 mm — Dona Paula Villa", href: "/materials", createdAt: at(0, 9) } });
 
   // ── Budget & expenses ──
   for (const [n, pct] of [[DONA, 1], [CAND, 1], [PAN, 1]] as const) {
@@ -102,7 +88,7 @@ export async function seedPhase2({ prisma, co, U, day, at, IST }: Ctx) {
   }
   let inv = 100;
   const ex = (project: string, cat: ExpenseCategory, description: string, lakhs: number, daysAgo: number, status: ExpenseStatus, o: { sup?: string; con?: string; poId?: string; amount?: number } = {}) =>
-    prisma.expense.create({ data: { companyId: co, projectId: P[project].id, category: cat, description, amount: o.amount ?? L(lakhs), date: day(-daysAgo), invoiceNo: `INV-${++inv}`, supplierId: o.sup ? S[o.sup] : null, contractorId: o.con ? CON[o.con] : null, poId: o.poId, status, approvedById: status === "PENDING" ? null : U.nick, paidAt: status === "PAID" ? day(-Math.max(0, daysAgo - 4)) : null, paymentMethod: status === "PAID" ? (inv % 3 === 0 ? "UPI" : "BANK_TRANSFER") : null, paymentRef: status === "PAID" ? `UTR${884000 + inv}` : null, createdById: U.maria, createdAt: at(daysAgo, 14) } });
+    prisma.expense.create({ data: { companyId: co, projectId: P[project].id, category: cat, description, amount: o.amount ?? L(lakhs), date: day(-daysAgo), invoiceNo: `INV-${++inv}`, supplierId: o.sup ? S[o.sup] : null, contractorId: o.con ? CON[o.con] : null, poId: o.poId, status, approvedById: status === "PENDING" ? null : U.nick, paidAt: status === "PAID" ? day(-Math.max(0, daysAgo - 4)) : null, paymentMethod: status === "PAID" ? (inv % 3 === 0 ? "UPI" : "BANK_TRANSFER") : null, paymentRef: status === "PAID" ? `UTR${884000 + inv}` : null, createdById: U.priya, createdAt: at(daysAgo, 14) } });
   // Dona Paula Villa
   for (const [d, desc, l, dy, sup] of [["MATERIALS", "Steel & cement — structure", 45, 200, "steel"], ["MATERIALS", "Bricks, sand and aggregates", 32, 130, "agg"], ["MATERIALS", "Tiles and sanitary fittings", 21, 40, "tiles"]] as const) await ex(DONA, d, desc, l, dy, "PAID", { sup });
   await ex(DONA, "MATERIALS", "Electrical materials — " + po1.number, 0, 12, "APPROVED", { sup: "elec", poId: po1.id, amount: 600 * 38 + 12 * 2100 });
@@ -136,9 +122,9 @@ export async function seedPhase2({ prisma, co, U, day, at, IST }: Ctx) {
     await logActivity({ companyId: co, projectId: p.id, actorId: U[versions[versions.length - 1][2]], type: "DOCUMENT", message: `${title} uploaded`, detail: project, createdAt: at(versions[versions.length - 1][3], 10) });
   };
   let seed = 3;
-  for (const [n, eng] of [[DONA, "vikram"], [CAND, "vikram"], [PAN, "rohan"]] as const) {
+  for (const [n, eng] of [[DONA, "vivek"], [CAND, "vivek"], [PAN, "nick"]] as const) {
     const short = n.split(" ")[0];
-    await doc(n, "Ground floor plan", "DRAWING", "PROJECT", "Architectural", [[await plan(`${short} — Ground floor plan`, ++seed, "A"), "ground-floor-plan-revA.png", "nick", 200, "Issued for construction"], [await plan(`${short} — Ground floor plan`, ++seed, "B"), "ground-floor-plan-revB.png", eng === "rohan" ? "priya" : "priya", 30, "Revised kitchen and utility layout"]] as never);
+    await doc(n, "Ground floor plan", "DRAWING", "PROJECT", "Architectural", [[await plan(`${short} — Ground floor plan`, ++seed, "A"), "ground-floor-plan-revA.png", "nick", 200, "Issued for construction"], [await plan(`${short} — Ground floor plan`, ++seed, "B"), "ground-floor-plan-revB.png", eng === "nick" ? "blasio" : "blasio", 30, "Revised kitchen and utility layout"]] as never);
     await doc(n, "Electrical layout — first floor", "DRAWING", "PROJECT", "Electrical", [[await plan(`${short} — Electrical layout`, ++seed, "A"), "electrical-first-floor.png", eng, 60, null]] as never);
     await doc(n, "Structural details", "DRAWING", "EXTERNAL", "Structural", [[await plan(`${short} — Structural details`, ++seed, "A"), "structural-details.png", "nick", 210, "Shared with contractors"]] as never);
     await doc(n, "Construction contract", "CONTRACT", "MANAGERS", null, [[pdf([`Construction contract - ${n}`, "Between Coastal India Constructions and the Client.", "Scope: as per approved drawings and BOQ.", "Payment terms: milestone based, see schedule.", "This is a demo document generated by ZUARI."]), "contract.pdf", "nick", 260, null]] as never);

@@ -1,6 +1,6 @@
 // Change orders, RFIs and the Tally purchase/ledger exports.
 import { chromium } from "playwright";
-const BASE = process.env.BASE ?? "http://localhost:3100", PW = "zuari-demo-2026";
+const BASE = process.env.BASE ?? "http://localhost:3100", PW = "12345678";
 const results = [];
 const step = async (name, fn) => { try { await fn(); results.push(1); console.log("✓", name); } catch (e) { results.push(0); console.log("✗", name, "\n   ", String(e.message).split("\n").slice(0, 5).join("\n    ")); } };
 const see = (p, t, ms = 10000) => p.getByText(t).locator("visible=true").first().waitFor({ timeout: ms });
@@ -8,7 +8,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const d = await ctx.newPage();
 const stamp = Date.now().toString().slice(-6), coTitle = `E2E upgrade ${stamp}`, rfiSubject = `E2E beam query ${stamp}`;
-await d.goto(`${BASE}/login`); await d.fill("[name=email]", "nick.araujo@coastalindia.demo"); await d.fill("[name=password]", PW); await d.click('button:has-text("Sign in")'); await d.waitForURL(/dashboard/);
+await d.goto(`${BASE}/login`); await d.fill("[name=email]", "nickaraujo@coastalindia"); await d.fill("[name=password]", PW); await d.click('button:has-text("Sign in")'); await d.waitForURL(/dashboard/);
 
 let coUrl;
 await step("Change order: raise, then it is pending", async () => {
@@ -67,7 +67,7 @@ await step("Tally: purchase/journal vouchers balance (debits = credits)", async 
 });
 await step("Permissions: a site role cannot open change orders or RFIs", async () => {
   const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const s = await c2.newPage();
-  await s.goto(`${BASE}/login`); await s.fill("[name=email]", "carlos.fernandes@coastalindia.demo"); await s.fill("[name=password]", PW); await s.click('button:has-text("Sign in")'); await s.waitForURL(/site/);
+  await s.goto(`${BASE}/login`); await s.fill("[name=email]", "vivek@coastalindia"); await s.fill("[name=password]", PW); await s.click('button:has-text("Sign in")'); await s.waitForURL(/site/);
   for (const path of ["/change-orders", "/rfis"]) { await s.goto(BASE + path); if (!/\/site/.test(s.url())) throw new Error(`${path} reachable by site role: ${s.url()}`); }
   await c2.close();
 });

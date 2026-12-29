@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { projectScope } from "@/lib/access";
-import { placeOf } from "@/lib/attendance-card";
+import { checkoutState, placeOf } from "@/lib/attendance-card";
 import { CheckIns } from "@/components/check-ins";
 import { SiteHeader } from "@/components/site-ui";
 import { cn, fmtShort, startOfToday } from "@/lib/utils";
@@ -23,9 +23,10 @@ export default async function SiteCheckins({ searchParams }: { searchParams: Pro
     include: { worker: { select: { name: true, trade: true } } }, orderBy: { capturedAt: "desc" },
   });
   const cards = rows.filter((r) => r.method === "CARD");
-  const flag = (r: (typeof cards)[number]) => placeOf(r) === "off_site" || placeOf(r) === "no_gps" || r.cardInPhoto === false;
+  const now = new Date();
+  const flag = (r: (typeof cards)[number]) => placeOf(r) === "off_site" || placeOf(r) === "no_gps" || r.cardInPhoto === false || checkoutState(r, now, today) === "overdue";
   const sorted = [...cards.filter(flag), ...cards.filter((r) => !flag(r))];
-  const markers = cards.length ? await prisma.user.findMany({ where: { id: { in: [...new Set(cards.map((r) => r.markedById))] } }, select: { id: true, name: true } }) : [];
+  const markers = cards.length ? await prisma.user.findMany({ where: { id: { in: [...new Set(cards.flatMap((r) => [r.markedById, r.confirmedById ?? ""]).filter(Boolean))] } }, select: { id: true, name: true } }) : [];
   return (
     <>
       <SiteHeader title={tr("Check-ins")} />

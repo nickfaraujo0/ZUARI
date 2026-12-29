@@ -1,7 +1,7 @@
 // Custom role/permission editor: create a role, see its effect on a real page gate, assign/unassign, delete.
 import { chromium } from "playwright";
 import { isNotFound } from "./lib.mjs";
-const BASE = process.env.BASE ?? "http://localhost:3100", PW = "zuari-demo-2026";
+const BASE = process.env.BASE ?? "http://localhost:3100", PW = "12345678";
 const results = [];
 const step = async (name, fn) => { try { await fn(); results.push(1); console.log("✓", name); } catch (e) { results.push(0); console.log("✗", name, "\n   ", String(e.message).split("\n").slice(0, 5).join("\n    ")); } };
 const see = (p, t, ms = 10000) => p.getByText(t).locator("visible=true").first().waitFor({ timeout: ms });
@@ -15,7 +15,7 @@ const d = await mk(), priya = await mk();
 
 let roleUrl;
 await step("Seeded example role is visible with its capabilities", async () => {
-  await login(d, "nick.araujo@coastalindia.demo");
+  await login(d, "nickaraujo@coastalindia");
   await d.goto(`${BASE}/settings/roles`);
   await see(d, "Regional Approver");
   await d.click('a:has-text("Regional Approver")');
@@ -46,12 +46,12 @@ await step("Director builds a Project Manager variant without team access", asyn
 
 await step("Assigning it to a real PM takes the Team page away and keeps operations", async () => {
   await d.goto(`${BASE}/team`);
-  const row = d.locator("li", { hasText: "Priya Naik" });
+  const row = d.locator("li", { hasText: "Blasio Araujo" });
   await row.locator("summary", { hasText: "Manage" }).click();
   await row.locator("select").first().selectOption({ label: roleName });
   await see(d, `now has the "${roleName}" role`);
 
-  await login(priya, "priya.naik@coastalindia.demo");
+  await login(priya, "blasioaraujo@coastalindia");
   const r1 = await priya.goto(`${BASE}/team`);
   if (!(await isNotFound(priya, r1))) throw new Error(`expected 404 on /team, got ${r1.status()}`);
   const r2 = await priya.goto(`${BASE}/workforce`);
@@ -63,7 +63,7 @@ await step("Assigning it to a real PM takes the Team page away and keeps operati
 
 await step("Revert Priya to standard Project Manager and clean up the role", async () => {
   await d.goto(`${BASE}/team`);
-  const row = d.locator("li", { hasText: "Priya Naik" });
+  const row = d.locator("li", { hasText: "Blasio Araujo" });
   await row.locator("summary", { hasText: "Manage" }).click();
   await row.locator("select").first().selectOption({ label: "Standard Project Manager" });
   await see(d, "back to standard permissions");

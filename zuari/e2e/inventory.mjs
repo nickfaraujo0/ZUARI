@@ -92,12 +92,12 @@ try {
     await sup.goto(`${BASE}/site/inventory`); await see(sup, `Inv Site A ${run}`); await see(sup, "Drill machine"); await gone(sup, `Inv Site B ${run}`.replace(/^/, "")); 
     await sup.goto(`${BASE}/inventory`); await sup.waitForURL("**/site"); if ((await sup.request.get(`${BASE}/api/export/inventory`)).status() !== 404) throw new Error("supervisor exported inventory");
     await acc.goto(`${BASE}/inventory`); await see(acc, "Where everything is"); await see(acc, "₹"); if ((await acc.locator('button:has-text("Record transfer")').count()) > 0) throw new Error("accountant sees the transfer form"); if (!(await isNotFound(acc, await acc.goto(`${BASE}/inventory/manage`)))) throw new Error("accountant reached setup");
-    const other = await mk(); await login(other, "meera.kamat@konkanbuilders.demo", "zuari-demo-2026"); await other.waitForURL("**/dashboard");
+    const other = await mk(); await login(other, "meera.kamat@konkanbuilders.demo", "12345678"); await other.waitForURL("**/dashboard");
     for (const p of [`/inventory/transfers/${trId}`, `/inventory/items/${itemId}`, `/inventory/at/p-${A}`]) { const r = await other.goto(BASE + p); if (!(await isNotFound(other, r))) throw new Error(`${p} → ${r.status()}`); }
     await other.goto(`${BASE}/inventory`); await gone(other, "Drill machine");
   });
   await step("Seeded demo: the Bambolim → Dona Paula transfer of 10 drills is on record", async () => {
-    const dm = await mk(); await login(dm, "nick.araujo@coastalindia.demo", "zuari-demo-2026"); await dm.waitForURL("**/dashboard");
+    const dm = await mk(); await login(dm, "nickaraujo@coastalindia", "12345678"); await dm.waitForURL("**/dashboard");
     await dm.goto(`${BASE}/inventory`); await see(dm, "Where everything is"); await see(dm, "Drill machine (18 V)"); await see(dm, "Bambolim Warehouse");
     await dm.goto(`${BASE}/inventory/transfers`); await dm.locator("tr", { hasText: "Dona Paula Villa" }).filter({ hasText: "10 × Drill machine" }).first().locator("a").first().click(); await dm.waitForURL(/\/inventory\/transfers\/c/);
     for (const t of ["Bambolim Warehouse", "Dona Paula Villa", "10 nos", "GA-07-T-4821", "Ramesh Gaonkar", "For finishing works"]) await see(dm, t);

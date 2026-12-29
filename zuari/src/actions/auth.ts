@@ -10,7 +10,8 @@ import { clearLoginLimits, verifyLogin } from "@/lib/login";
 import { logActivity } from "@/lib/services";
 import { appUrl, sendMail } from "@/lib/mail";
 
-const email = z.string().email("Enter a valid email address").transform((s) => s.toLowerCase());
+// Accepts short company addresses such as name@coastalindia (no ".com"), as well as ordinary emails.
+const email = z.string().trim().regex(/^[^\s@]+@[^\s@]+$/, "Enter a valid email address").transform((s) => s.toLowerCase());
 
 export const signup = action(async (_u, fd) => {
   const d = z.object({

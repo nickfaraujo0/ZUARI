@@ -127,7 +127,7 @@ try {
   const demo = await (await browser.newContext()).newPage();
   await step("Demo company A user cannot open the E2E company's project or photos", async () => {
     await demo.goto(`${BASE}/login`);
-    await demo.fill('[name=email]', "nick.araujo@coastalindia.demo"); await demo.fill('[name=password]', "zuari-demo-2026");
+    await demo.fill('[name=email]', "nickaraujo@coastalindia"); await demo.fill('[name=password]', "12345678");
     await demo.click('button:has-text("Sign in")'); await demo.waitForURL("**/dashboard");
     const r = await demo.goto(`${BASE}/projects/${projectId}`);
     if (!(await isNotFound(demo, r))) throw new Error("expected 404, got " + r.status());
@@ -139,7 +139,7 @@ try {
   await step("Supervisors are kept off the desktop app and see only their own tasks", async () => {
     await phone.goto(`${BASE}/dashboard`); await phone.waitForURL("**/site");
     const sup = await (await browser.newContext()).newPage();
-    await sup.goto(`${BASE}/login`); await sup.fill('[name=email]', "carlos.fernandes@coastalindia.demo"); await sup.fill('[name=password]', "zuari-demo-2026");
+    await sup.goto(`${BASE}/login`); await sup.fill('[name=email]', "vivek@coastalindia"); await sup.fill('[name=password]', "12345678");
     await sup.click('button:has-text("Sign in")'); await sup.waitForURL("**/site");
     await sup.goto(`${BASE}/site/tasks`);
     const body = await sup.locator("body").innerText();

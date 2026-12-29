@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderKanban, ListChecks, TriangleAlert, Images, Users, HardHat, Package, Truck, Wallet, Receipt, FileText, BarChart3, Settings, Smartphone, CalendarDays, MapPin, GanttChartSquare, Building2, Store, Banknote, FileBarChart, Ruler, ClipboardCheck, ShieldCheck, ReceiptText, ArrowDownUp, Sparkles, Boxes, FileDiff, CircleHelp } from "lucide-react";
+import { LayoutDashboard, CalendarCheck, FolderKanban, ListChecks, TriangleAlert, Images, Users, HardHat, Package, Truck, Wallet, Receipt, FileText, BarChart3, Settings, Smartphone, CalendarDays, MapPin, GanttChartSquare, Building2, Store, Banknote, FileBarChart, Ruler, ClipboardCheck, ShieldCheck, ReceiptText, ArrowDownUp, Sparkles, Boxes, FileDiff, CircleHelp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Capability } from "@/lib/permissions";
 import { NAV_GROUPS, type NavItem } from "@/lib/nav-data";
 
 const ICONS: Record<string, Icon> = {
   "/dashboard": LayoutDashboard, "/projects": FolderKanban, "/timeline": GanttChartSquare, "/calendar": CalendarDays, "/map": MapPin,
-  "/tasks": ListChecks, "/workforce": HardHat, "/contractors": Building2, "/materials": Package, "/inventory": Boxes, "/procurement": Truck, "/rfis": CircleHelp, "/change-orders": FileDiff, "/suppliers": Store,
+  "/tasks": ListChecks, "/workforce": HardHat, "/attendance": CalendarCheck, "/contractors": Building2, "/materials": Package, "/inventory": Boxes, "/procurement": Truck, "/rfis": CircleHelp, "/change-orders": FileDiff, "/suppliers": Store,
   "/bills": ReceiptText, "/budget": Wallet, "/expenses": Receipt, "/payments": Banknote,
   "/photos": Images, "/inspections": ClipboardCheck, "/safety": ShieldCheck, "/issues": TriangleAlert,
   "/documents": FileText, "/drawings": Ruler, "/ask": Sparkles, "/analytics": BarChart3, "/reports": FileBarChart, "/exports": ArrowDownUp, "/team": Users, "/settings": Settings,

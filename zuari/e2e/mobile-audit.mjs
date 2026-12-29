@@ -8,7 +8,7 @@ for (const [w, h] of [[390, 844], [360, 740]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const p = await ctx.newPage(); const errs = [];
   p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto(`${BASE}/login`); await p.fill("[name=email]", "carlos.fernandes@coastalindia.demo"); await p.fill("[name=password]", "zuari-demo-2026"); await p.click('button:has-text("Sign in")'); await p.waitForURL(/site/);
+  await p.goto(`${BASE}/login`); await p.fill("[name=email]", "vivek@coastalindia"); await p.fill("[name=password]", "12345678"); await p.click('button:has-text("Sign in")'); await p.waitForURL(/site/);
   // add a task detail and drawing detail
   const extra = [];
   for (const [list, re] of [["/site/tasks", /\/site\/tasks\/[\w-]+/], ["/site/drawings", /\/site\/drawings\/[\w-]+/], ["/site/inspections", /\/site\/inspections\/[\w-]+/]]) {

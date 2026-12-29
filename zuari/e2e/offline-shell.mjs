@@ -11,7 +11,7 @@ const p = await ctx.newPage();
 const cached = () => p.evaluate(async () => (await (await caches.open("zuari-pages-v1")).keys()).map((r) => new URL(r.url).pathname));
 try {
   await step("Service worker installs and pre-caches the core Site screens after sign-in", async () => {
-    await p.goto(`${BASE}/login`); await p.fill("[name=email]", "carlos.fernandes@coastalindia.demo"); await p.fill("[name=password]", "zuari-demo-2026");
+    await p.goto(`${BASE}/login`); await p.fill("[name=email]", "vivek@coastalindia"); await p.fill("[name=password]", "12345678");
     await p.click('button:has-text("Sign in")'); await p.waitForURL("**/site");
     await p.evaluate(() => navigator.serviceWorker.ready);
     let have = []; for (let i = 0; i < 40 && !["/site/add-progress", "/site/tasks", "/site/report-issue", "/site/site-update", "/site/progress"].every((x) => have.includes(x)); i++) { await p.waitForTimeout(500); have = await cached(); }

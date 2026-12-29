@@ -93,7 +93,7 @@ There is no URL version yet. Rules until there is one:
 
 ```bash
 TOKEN=$(curl -s localhost:3100/api/mobile/login -H 'content-type: application/json' \
-  -d '{"email":"carlos.fernandes@coastalindia.demo","password":"zuari-demo-2026"}' | jq -r .token)
+  -d '{"email":"vivek@coastalindia","password":"12345678"}' | jq -r .token)
 
 curl -s localhost:3100/api/mobile/home -H "Authorization: Bearer $TOKEN" | jq .counts
 curl -s -X POST localhost:3100/api/mobile/refresh -H "Authorization: Bearer $TOKEN" | jq 'keys'

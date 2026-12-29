@@ -2,7 +2,7 @@
 import { chromium } from "playwright";
 import { isNotFound } from "./lib.mjs";
 const BASE = process.env.BASE ?? "http://localhost:3100", SHOTS = process.argv[2];
-const PW = "zuari-demo-2026";
+const PW = "12345678";
 const browser = await chromium.launch({ channel: "chrome" });
 let bad = 0, total = 0;
 async function session(email, mobile) {
@@ -24,7 +24,7 @@ async function visit({ p, errs }, path, { expect = 200, shot, text } = {}) {
   if (shot) await p.screenshot({ path: `${SHOTS}/${shot}.png`, ...(shot.startsWith("m-") ? {} : { clip: { x: 0, y: 0, width: 1360, height: 860 } }) });
   if (why) { bad++; console.log("✗", path, "→", why); }
 }
-const dir = await session("nick.araujo@coastalindia.demo");
+const dir = await session("nickaraujo@coastalindia");
 await dir.p.goto(`${BASE}/projects`); const dona = (await dir.p.locator('a:has-text("Dona Paula Villa")').first().getAttribute("href"));
 await dir.p.goto(`${BASE}${dona}/tasks`); const taskHref = await dir.p.locator('a:has-text("Edit")').first().getAttribute("href");
 for (const [path, o] of [["/dashboard", {}], ["/projects", {}], ["/projects/new", {}], ["/tasks", {}], ["/tasks?status=open", {}], ["/issues", {}], ["/issues?show=all", {}], ["/photos", {}], ["/team", {}], ["/notifications", {}], ["/profile", {}], ["/search?q=villa", { text: "Dona Paula Villa" }],
@@ -43,26 +43,19 @@ await dir.p.goto(`${BASE}/inventory`); await visit(dir, await dir.p.locator('a[h
 await visit(dir, await dir.p.locator('a[href^="/inventory/at/w-"]').first().getAttribute("href"), { text: "Stock here now" });
 await visit(dir, `/inventory/at/p-${dona.split("/").pop()}`, { text: "Movements at this location" });
 await visit(dir, "/projects/does-not-exist", { expect: 404 });
-const pm = await session("priya.naik@coastalindia.demo");
+const pm = await session("blasioaraujo@coastalindia");
 for (const path of ["/dashboard", "/projects", "/tasks", "/team", "/profile", "/workforce", "/materials", "/procurement", "/documents", "/analytics", "/reports", "/calendar", "/timeline", "/contractors", "/suppliers", "/inspections", "/safety", "/bills", "/exports", "/ask", "/inventory", "/inventory/transfers"]) await visit(pm, path);
 for (const path of ["/projects/new", "/budget", "/expenses", "/payments", "/settings"]) await visit(pm, path, { expect: 404 });
-const acc = await session("maria.gomes@coastalindia.demo");
+const acc = await session("priya@coastalindia");
 for (const path of ["/dashboard", "/projects", "/budget", "/expenses", "/payments", "/procurement", "/documents", "/analytics", "/contractors", "/suppliers", "/calendar", "/map", "/profile", "/bills", "/exports", "/ask", "/inventory"]) await visit(acc, path);
 for (const path of ["/workforce", "/materials", "/tasks", "/photos", "/issues", "/team", "/reports", "/settings", "/inspections", "/safety", "/inventory/manage"]) await visit(acc, path, { expect: 404 });
 await visit(acc, "/site", { expect: "redirect" });
-const sup = await session("carlos.fernandes@coastalindia.demo", true);
+const sup = await session("vivek@coastalindia", true);
 for (const [path, o] of [["/site", {}], ["/site/tasks", {}], ["/site/tasks?show=done", {}], ["/site/progress", { shot: "m-progress" }], ["/site/more", {}], ["/site/notifications", {}], ["/site/profile", {}], ["/site/add-progress", {}], ["/site/report-issue", { shot: "m-issue" }], ["/site/site-update", {}]]) await visit(sup, path, o);
 await sup.p.goto(`${BASE}/site/tasks`); const st = await sup.p.locator('a[href^="/site/tasks/c"]').first().getAttribute("href");
 await visit(sup, st, { shot: "m-task" });
 for (const path of ["/site/attendance", "/site/materials", "/site/drawings", "/site/inspections", "/site/safety", "/site/delay", "/site/inventory"]) await visit(sup, path);
 await visit(sup, "/documents", { expect: "redirect" }); await visit(sup, "/inventory", { expect: "redirect" }); await visit(sup, "/budget", { expect: "redirect" });
-for (const who of ["vikram.shetty", "suresh.fernandes"]) {
-  const s2 = await session(who + "@coastalindia.demo", true);
-  for (const path of ["/site", "/site/tasks", "/site/progress", "/site/more", "/site/drawings", "/site/profile"]) await visit(s2, path);
-  if (who.startsWith("vikram")) for (const path of ["/site/attendance", "/site/materials", "/site/inspections", "/site/inventory"]) await visit(s2, path);
-  else { await visit(s2, "/site/materials", { expect: "redirect" }); await visit(s2, "/site/inspections", { expect: "redirect" }); await visit(s2, "/site/inventory", { expect: "redirect" }); await visit(s2, "/site/safety", {}); }
-  await visit(s2, "/dashboard", { expect: "redirect" });
-}
 await visit(sup, "/dashboard", { expect: "redirect" }); await visit(sup, dona, { expect: "redirect" });
 await browser.close();
 console.log(`${total - bad}/${total} pages OK`); process.exit(bad ? 1 : 0);

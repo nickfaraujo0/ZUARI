@@ -17,7 +17,7 @@ export const createUser = action(async (u, fd) => {
   assertCap(u, "add_team_members", "Only people with Add people & reset passwords can do that.");
   const d = z.object({
     name: z.string().min(2, "Name is required").max(80),
-    email: z.string().email("Enter a valid email address").transform((s) => s.toLowerCase()),
+    email: z.string().trim().regex(/^[^\s@]+@[^\s@]+$/, "Enter a valid email address").transform((s) => s.toLowerCase()), // name@company is allowed (no ".com" needed)
     role: z.enum(ACTIVE_ROLES, { error: "Choose Director, Site Engineer or Accountant." }),
     title: z.string().max(60).optional(),
     phone: z.string().max(30).optional(),

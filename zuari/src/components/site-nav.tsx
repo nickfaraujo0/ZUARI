@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { AlertTriangle, Building2, Camera, CheckSquare, ClipboardList, Home, Images, ListChecks, MoreHorizontal, Plus, ScanLine, X } from "lucide-react";
+import { AlertTriangle, CalendarCheck, Camera, CheckSquare, ClipboardList, Home, Images, ListChecks, MoreHorizontal, Plus, ScanLine, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "./i18n";
 
@@ -13,7 +13,7 @@ const TABS = [
 /** Directors and project managers: oversight first, capture still one tap away on the + button. */
 const OFFICE_TABS = [
   { href: "/site", label: "Today", icon: Home }, { href: "/site/approvals", label: "Approve", icon: CheckSquare },
-  { href: "/site/projects", label: "Projects", icon: Building2 }, { href: "/site/more", label: "More", icon: MoreHorizontal },
+  { href: "/site/attendance-report", label: "Attendance", icon: CalendarCheck }, { href: "/site/more", label: "More", icon: MoreHorizontal },
 ];
 const ACTIONS = [
   { href: "/site/add-progress", label: "Add Progress", sub: "Photo, status and a note", icon: Camera },

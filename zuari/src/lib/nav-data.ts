@@ -4,7 +4,7 @@ import type { Capability } from "./permissions";
 export type NavItem = { href: string; label: string; cap?: Capability | Capability[] };
 const FIN: Capability[] = ["manage_budget", "record_expenses", "record_payments"];
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  { label: "", items: [{ href: "/dashboard", label: "Overview" }] },
+  { label: "", items: [{ href: "/dashboard", label: "Overview" }, { href: "/attendance", label: "Attendance", cap: ["manage_operations", "manage_budget", "record_expenses", "record_payments"] }] },
   { label: "Projects", items: [{ href: "/projects", label: "All Projects" }, { href: "/timeline", label: "Timeline" }, { href: "/calendar", label: "Calendar" }, { href: "/map", label: "Map" }] },
   { label: "Operations", items: [{ href: "/tasks", label: "Tasks", cap: "manage_operations" }, { href: "/workforce", label: "Workforce", cap: "manage_operations" }, { href: "/contractors", label: "Contractors" }, { href: "/materials", label: "Materials", cap: "manage_operations" }, { href: "/inventory", label: "Inventory" }, { href: "/procurement", label: "Procurement" }, { href: "/rfis", label: "RFIs", cap: "manage_operations" }, { href: "/change-orders", label: "Change orders", cap: ["manage_operations", "approve_change_orders"] }, { href: "/suppliers", label: "Suppliers" }] },
   { label: "Finance", items: [{ href: "/bills", label: "Contractor bills" }, { href: "/budget", label: "Budget", cap: FIN }, { href: "/expenses", label: "Expenses", cap: FIN }, { href: "/payments", label: "Payments", cap: FIN }] },

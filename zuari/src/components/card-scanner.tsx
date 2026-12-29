@@ -2,16 +2,17 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import jsQR from "jsqr";
-import { AlertTriangle, Camera, CheckCircle2, ImagePlus, List, Loader2, MapPin, RotateCcw, ScanLine } from "lucide-react";
-import { markByCard } from "@/actions/workforce";
-import { parseCard } from "@/lib/attendance-card";
+import { AlertTriangle, Camera, CheckCircle2, ImagePlus, List, Loader2, LogOut, MapPin, RotateCcw, ScanLine, Sun, Sunset } from "lucide-react";
+import { checkOutByCard, markByCard } from "@/actions/workforce";
+import { AttendanceNotify } from "./attendance-notify";
+import { parseCard, type Session } from "@/lib/attendance-card";
 import { enqueue } from "@/lib/outbox";
 import { cn } from "@/lib/utils";
 import { useT } from "./i18n";
 import { tick } from "./toast";
 
 type Worker = { code: string; name: string; trade: string };
-type Marked = { code: string; status: string; time: string; photo: boolean };
+type Marked = { code: string; status: string; time: string; photo: boolean; out?: string; pending?: boolean };
 type Fix = { lat: number; lng: number; acc: number; at: number };
 type Shot = { blob: Blob; url: string; worker: Worker; capturedAt: number };
 
@@ -72,8 +73,10 @@ const readCode = (c: HTMLCanvasElement) => {
   return parseCard(jsQR(d.data, d.width, d.height, { inversionAttempts: "dontInvert" })?.data);
 };
 
-export function CardScanner({ projectId, projectName, userId, workers, marked: initial, total, hasSiteLocation }: {
+export function CardScanner({ projectId, projectName, userId, workers, marked: initial, total, hasSiteLocation, session, sent }: {
   projectId: string; projectName: string; userId: string; workers: Worker[]; marked: Marked[]; total: number; hasSiteLocation: boolean;
+  /** Which scan the screen opens on (by time of day); the supervisor can switch. */
+  session: Session; sent: Partial<Record<Session, string>>;
 }) {
   const tr = useT();
   const clock = useClockOffset();
@@ -89,6 +92,7 @@ export function CardScanner({ projectId, projectName, userId, workers, marked: i
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
+  const [mode, setMode] = useState<Session>(session);
   const fixRef = useRef<Fix | null>(null);
   const [now, setNow] = useState(0);
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(id); }, []);
@@ -166,6 +170,7 @@ export function CardScanner({ projectId, projectName, userId, workers, marked: i
       const w = code ? byCode.current.get(code) : undefined;
       if (!code) setError("No worker card found in that photo. Hold the card flat, closer to the camera, in good light.");
       else if (!w) setError("That card isn't recognised. It may have been replaced by a newer card.");
+      else if (mode === "evening") checkOut(w);
       else await finish(c, w);
     } catch { setError("Couldn't read that photo. Try again."); }
     finally { URL.revokeObjectURL(url); }
@@ -183,7 +188,7 @@ export function CardScanner({ projectId, projectName, userId, workers, marked: i
     if (fresh) { fd.set("lat", String(fresh.lat)); fd.set("lng", String(fresh.lng)); fd.set("acc", String(Math.round(fresh.acc))); }
     const file = new File([shot.blob], `checkin-${Date.now()}.jpg`, { type: "image/jpeg" });
     const done = (queued: boolean) => {
-      const entry = { code: shot.worker.code, status, time: fmtClock(shot.capturedAt), photo: true };
+      const entry: Marked = { code: shot.worker.code, status, time: fmtClock(shot.capturedAt), photo: true, pending: status === "PRESENT" };
       setMarked((m) => [entry, ...m.filter((x) => x.code !== entry.code)]);
       setNote(`${shot.worker.name}: ${status === "HALF" ? tr("half day") : tr("present")}${queued ? ` · ${tr("saved on this phone, uploads when there's signal")}` : ""}`);
       tick(); retake();
@@ -204,12 +209,44 @@ export function CardScanner({ projectId, projectName, userId, workers, marked: i
     });
   }
 
+  /** Evening: card + GPS only. Applies the morning's status on the server. */
+  function checkOut(w: Worker) {
+    const clientId = crypto.randomUUID(), outAt = Date.now() + clock.current.offset;
+    const f = fixRef.current, fresh = f && Date.now() - f.at < GPS_STALE_MS ? f : null;
+    const fd = new FormData();
+    fd.set("projectId", projectId); fd.set("code", w.code); fd.set("capturedAt", String(Math.round(outAt))); fd.set("clientId", clientId);
+    if (fresh) { fd.set("lat", String(fresh.lat)); fd.set("lng", String(fresh.lng)); fd.set("acc", String(Math.round(fresh.acc))); }
+    const done = (msg: string) => {
+      setMarked((m) => m.map((x) => (x.code === w.code ? { ...x, out: fmtClock(outAt), pending: false } : x)));
+      setError(""); setNote(msg); tick(); setCard(null); lastSeen.current = 0;
+    };
+    const queueIt = async () => {
+      try {
+        await enqueue({ id: clientId, userId, kind: "cardout", label: `${tr("Check-out")} · ${w.name}`, fields: [...fd.entries()].filter((e): e is [string, string] => typeof e[1] === "string"), photos: [], createdAt: Date.now() });
+        done(`${w.name}: ${tr("checked out")} · ${tr("saved on this phone, uploads when there's signal")}`);
+      } catch { setError("Couldn't save on this phone. Free some storage and try again."); }
+    };
+    start(async () => {
+      if (!navigator.onLine) return queueIt();
+      try {
+        const res = await checkOutByCard(null, fd);
+        if (res?.error) setError(res.error); else done(res?.message ?? `${w.name}: ${tr("checked out")}`);
+      } catch { await queueIt(); }
+    });
+  }
+
   const already = shot ? marked.find((m) => m.code === shot.worker.code) : card?.worker ? marked.find((m) => m.code === card.code) : undefined;
   const gpsFresh = fix && now - fix.at < GPS_STALE_MS; // re-checked every 15 s
   const names = new Map(workers.map((w) => [w.code, w.name]));
 
   return (
     <div className="space-y-4">
+      <div role="tablist" aria-label={tr("Which scan")} className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 ring-1 ring-line">
+        {([["morning", tr("Morning in"), Sun], ["evening", tr("Evening out"), Sunset]] as const).map(([k, label, Icon]) => (
+          <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => { setMode(k); retake(); setNote(""); }} className={cn("flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold", mode === k ? "bg-river text-ivory" : "text-muted")}><Icon className="size-4" />{label}</button>
+        ))}
+      </div>
+      <p className="-mt-1 text-xs text-muted">{mode === "morning" ? tr("Photo of the worker holding their card, with location. A full day counts once they check out this evening.") : tr("Scan each worker's card as they leave. No photo needed; location is recorded.")}</p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium ring-1 ring-inset",
           gpsFresh ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : gpsError ? "bg-red-50 text-red-800 ring-red-200" : "bg-amber-50 text-amber-900 ring-amber-200")}>
@@ -239,22 +276,24 @@ export function CardScanner({ projectId, projectName, userId, workers, marked: i
           <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black">
             <video ref={video} playsInline muted autoPlay className="size-full object-cover" />
             <div className="pointer-events-none absolute inset-x-[12%] top-[38%] bottom-[22%] rounded-2xl border-2 border-dashed border-white/70" />
-            <p className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent p-3 text-center text-sm text-white">{tr("Worker holds the card at chest height. Face and card both in the picture.")}</p>
+            <p className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent p-3 text-center text-sm text-white">{mode === "morning" ? tr("Worker holds the card at chest height. Face and card both in the picture.") : tr("Hold the worker's card in the frame to check them out.")}</p>
             {cam === "starting" && <p className="absolute inset-0 flex items-center justify-center text-sm text-white/80"><Loader2 className="mr-2 size-4 animate-spin" />{tr("Starting camera…")}</p>}
             <div className={cn("absolute inset-x-3 bottom-3 rounded-xl px-4 py-3 text-sm font-medium",
               !card ? "bg-black/55 text-white" : card.worker ? "bg-emerald-600 text-white" : "bg-red-600 text-white")}>
               {!card ? <span className="flex items-center gap-2"><ScanLine className="size-4" />{tr("Looking for a card…")}</span>
-                : card.worker ? <span>{card.worker.name} · {card.worker.trade}{already ? ` · ${tr("in at")} ${already.time}` : ""}</span>
+                : card.worker ? <span>{card.worker.name} · {card.worker.trade}{already ? ` · ${tr("in at")} ${already.time}${already.out ? ` · ${tr("out at")} ${already.out}` : ""}` : mode === "evening" ? ` · ${tr("not checked in today")}` : ""}</span>
                 : tr("Card not recognised. It may have been replaced.")}
             </div>
           </div>
-          <button type="button" onClick={capture} disabled={!card?.worker} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-river text-base font-semibold text-ivory disabled:opacity-40"><Camera className="size-6" />{tr("Take check-in photo")}</button>
-          <button type="button" onClick={() => still.current?.click()} className="w-full text-center text-sm font-medium text-river underline">{tr("Camera not working? Use the phone's camera instead")}</button>
+          {mode === "morning"
+            ? <button type="button" onClick={capture} disabled={!card?.worker} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-river text-base font-semibold text-ivory disabled:opacity-40"><Camera className="size-6" />{tr("Take check-in photo")}</button>
+            : <button type="button" onClick={() => card?.worker && checkOut(card.worker)} disabled={!card?.worker || busy} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-river text-base font-semibold text-ivory disabled:opacity-40">{busy ? <Loader2 className="size-6 animate-spin" /> : <LogOut className="size-6" />}{card?.worker ? `${tr("Check out")} ${card.worker.name.split(" ")[0]}` : tr("Check out")}</button>}
+          <button type="button" onClick={() => still.current?.click()} className="w-full text-center text-sm font-medium text-river underline">{mode === "morning" ? tr("Camera not working? Use the phone's camera instead") : tr("Camera not working? Photograph the card with the phone's camera")}</button>
         </div>
       ) : (
         <div className="space-y-3 rounded-2xl bg-white p-5 text-center ring-1 ring-line">
-          <p className="text-sm text-muted">{tr("Take a photo of the worker holding their card. The card must be clearly visible.")}</p>
-          <button type="button" onClick={() => still.current?.click()} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-river text-base font-semibold text-ivory"><ImagePlus className="size-6" />{tr("Take check-in photo")}</button>
+          <p className="text-sm text-muted">{mode === "morning" ? tr("Take a photo of the worker holding their card. The card must be clearly visible.") : tr("Photograph the worker's card to check them out. The photo isn't kept.")}</p>
+          <button type="button" onClick={() => still.current?.click()} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-river text-base font-semibold text-ivory"><ImagePlus className="size-6" />{mode === "morning" ? tr("Take check-in photo") : tr("Scan card to check out")}</button>
         </div>
       )}
       <input ref={still} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { fromFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -263,12 +302,21 @@ export function CardScanner({ projectId, projectName, userId, workers, marked: i
       {note && !error && <p role="status" className="flex items-start gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200"><CheckCircle2 className="mt-0.5 size-4 shrink-0" />{note}</p>}
 
       <div className="rounded-2xl bg-white ring-1 ring-line">
-        <p className="border-b border-line px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-muted">{tr("Checked in today")} · {marked.length} / {total}</p>
+        <p className="border-b border-line px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-muted">{mode === "morning" ? `${tr("Checked in today")} · ${marked.length} / ${total}` : `${tr("Checked out")} · ${marked.filter((m) => m.out).length} / ${marked.length}`}</p>
         <ul className="divide-y divide-line/70">
-          {marked.map((m) => <li key={m.code} className="flex items-center justify-between px-4 py-3 text-sm"><span className="font-medium">{names.get(m.code) ?? "—"}</span><span className="text-muted">{m.status === "HALF" ? tr("Half day") : m.status === "ABSENT" ? tr("Absent") : tr("Present")} · {m.time}{!m.photo && ` · ${tr("no photo")}`}</span></li>)}
+          {(mode === "evening" ? [...marked].sort((a, b) => Number(!!a.out) - Number(!!b.out)) : marked).map((m) => (
+            <li key={m.code} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <span className="min-w-0 truncate font-medium">{names.get(m.code) ?? "—"}</span>
+              <span className="shrink-0 text-right text-muted">
+                {m.status === "ABSENT" ? tr("Absent") : <>{m.photo ? <>{tr("in")} {m.time}</> : tr("marked from the list")}{m.out ? <> · {tr("out")} {m.out}</> : m.photo && <span className="text-amber-700"> · {tr("not out yet")}</span>}</>}
+                {m.pending && !m.out && <span className="block text-[11px] text-amber-700">{tr("half day until checked out")}</span>}
+              </span>
+            </li>))}
           {!marked.length && <li className="px-4 py-6 text-center text-sm text-muted">{tr("Nobody yet. Scan the first card.")}</li>}
         </ul>
       </div>
+
+      <AttendanceNotify projectId={projectId} session={mode} sentAt={sent[mode]} disabled={!marked.length} />
       <Link href={`?project=${projectId}&mode=list`} className="flex h-12 items-center justify-center gap-2 text-sm font-medium text-muted"><List className="size-4" />{tr("Mark from the list instead (no photo)")}</Link>
     </div>
   );

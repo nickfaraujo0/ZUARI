@@ -266,7 +266,7 @@ npx expo start                # a = Android, i = iOS simulator, or scan the QR c
 # Real phone: EXPO_PUBLIC_API_URL=http://<your-mac-ip>:3100 npx expo start
 ```
 
-Demo sign-ins (password `zuari-demo-2026`, all `@coastalindia.demo`): Directors `nick.araujo@…`, `priya.naik@…`, `rohan.desai@…`; Site Engineers `carlos.fernandes@…`, `anita.dsouza@…`, `joao.pereira@…`, `vikram.shetty@…`; Accountant `maria.gomes@…`. The contractor login `suresh.fernandes@…` is kept deactivated, plus a second isolated company, `meera.kamat@konkanbuilders.demo`.
+Demo sign-ins (password `12345678`, all `@coastalindia`): Directors `nickaraujo@…` (can also work as Accountant) and `blasioaraujo@…`; Site Engineer `vivek@…`; Accountant `priya@…`. Plus a second isolated company, `meera.kamat@konkanbuilders.demo`.
 
 Release builds for mobile: `npx eas build --platform all`, then `npx eas submit`.
 

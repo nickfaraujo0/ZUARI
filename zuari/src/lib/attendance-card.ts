@@ -42,3 +42,22 @@ export function captureTimeProblem(capturedAt: Date, serverNow: Date): string | 
   if (serverNow.getTime() - capturedAt.getTime() > MAX_OFFLINE_AGE_MS) return "This check-in is more than 3 days old and can't be accepted. Mark it from the office instead.";
   return null;
 }
+
+/** Two scans a day: a morning check-in (photo + GPS) and an evening check-out (card + GPS). */
+export type Session = "morning" | "evening";
+/** From this hour (IST) the scanner opens on check-out. */
+export const EVENING_FROM_HOUR = 13;
+/** After this hour (IST) a check-in without a check-out is flagged for review. */
+export const CHECKOUT_DUE_HOUR = 20;
+const istHour = (d: Date) => new Date(d.getTime() + 5.5 * 3600e3).getUTCHours();
+export const sessionAt = (d: Date): Session => (istHour(d) >= EVENING_FROM_HOUR ? "evening" : "morning");
+
+/**
+ * A card check-in still waiting for its evening check-out (it counts as a half day meanwhile).
+ * `overdue` once the day is over (or after CHECKOUT_DUE_HOUR today): someone should confirm or correct it.
+ */
+export function checkoutState(a: { method: string; status: string; outAt?: Date | null; fullStatus?: string | null; date: Date }, now: Date, today: Date) {
+  if (a.method !== "CARD" || a.status === "ABSENT" || a.outAt) return null;
+  if (!a.fullStatus) return null; // morning chose half day, or a manager already confirmed the day
+  return a.date < today || istHour(now) >= CHECKOUT_DUE_HOUR ? "overdue" : "waiting";
+}

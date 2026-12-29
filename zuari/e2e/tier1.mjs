@@ -106,7 +106,7 @@ try {
     await d.goto(`${BASE}/projects/${pid}/passport`); await see(d, "Project Passport"); await see(d, "Quality inspections"); await see(d, "Pre-pour check"); await see(d, "Financial data is intentionally excluded"); await see(d, "Roof waterproofing");
   });
   await step("Seeded demo: inspections, safety, pinned drawing, compare and the demo client link", async () => {
-    const dm = await mk(); await login(dm, "nick.araujo@coastalindia.demo", "zuari-demo-2026"); await dm.waitForURL("**/dashboard");
+    const dm = await mk(); await login(dm, "nickaraujo@coastalindia", "12345678"); await dm.waitForURL("**/dashboard");
     await dm.goto(`${BASE}/inspections`); await see(dm, "Pass rate"); await see(dm, "Plumbing pressure test"); await dm.goto(`${BASE}/safety`); await see(dm, "Days without incident"); await see(dm, "Open trench");
     await dm.goto(`${BASE}/projects`); const href = await dm.locator('a:has-text("Dona Paula Villa")').first().getAttribute("href");
     await dm.goto(`${BASE}${href}/compare`); await see(dm, "Main house · Ground floor · Living room"); await dm.goto(`${BASE}${href}/handover`); await see(dm, "Waterproofing — terrace"); await see(dm, "Expires in");

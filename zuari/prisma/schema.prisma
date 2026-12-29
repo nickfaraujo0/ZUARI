@@ -686,12 +686,27 @@ model Attendance {
   /// The server found the same QR code in the uploaded photo.
   cardInPhoto  Boolean?
 
+  // Evening check-out (card scan + GPS, no photo). A card check-in counts as a half day until the worker
+  // checks out; checking out (or a manager confirming the day) applies `fullStatus`, the status chosen in the morning.
+  fullStatus      AttendanceStatus?
+  outAt           DateTime?
+  outReceivedAt   DateTime?
+  outClientId     String?
+  outLat          Float?
+  outLng          Float?
+  outGpsAccuracyM Float?
+  outDistanceM    Float?
+  outMarkedById   String?
+  /// Who counted the day in full without an evening check-out.
+  confirmedById   String?
+
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   worker  Worker  @relation(fields: [workerId], references: [id], onDelete: Cascade)
 
   @@unique([workerId, date])
   @@unique([companyId, clientId])
+  @@unique([companyId, outClientId])
   @@index([projectId, date])
 }
 

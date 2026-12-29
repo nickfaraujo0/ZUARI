@@ -54,13 +54,13 @@ npm run dev          # http://localhost:3100
 
 Copy `.env.example` to `.env` first (set `AUTH_SECRET` with `openssl rand -hex 32`).
 
-### Demo sign-ins — password `zuari-demo-2026`
+### Demo sign-ins — password `12345678`
 
 | Role | Email | Lands on |
 |---|---|---|
-| Director | nick.araujo@coastalindia.demo (also priya.naik, rohan.desai) | Command Center; manager layout on a phone |
-| Site Engineer | carlos.fernandes@coastalindia.demo (also anita.dsouza, joao.pereira, vikram.shetty) | ZUARI Site (open on a phone or a narrow window) |
-| Accountant | maria.gomes@coastalindia.demo | Finance views |
+| Director | nickaraujo@coastalindia (can also work as Accountant), blasioaraujo@coastalindia | Command Center; manager layout on a phone |
+| Site Engineer | vivek@coastalindia | ZUARI Site (open on a phone or a narrow window) |
+| Accountant | priya@coastalindia | Finance views |
 | Second tenant | meera.kamat@konkanbuilders.demo | Isolated company |
 
 Seed photos are generated, stylised construction-stage images (watermarked "ZUARI DEMO IMAGE"), not real site photography.
