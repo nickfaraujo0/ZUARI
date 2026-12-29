@@ -17,7 +17,7 @@ COPY zuari zuari
 WORKDIR /repo/zuari
 RUN npx prisma generate
 # The build only compiles; it never connects to the database. These values exist so config validation passes.
-ENV NEXT_TELEMETRY_DISABLED=1 DATABASE_URL=postgresql://build:build@localhost:5432/build AUTH_SECRET=build-time-placeholder-build-time-placeholder
+ENV NEXT_TELEMETRY_DISABLED=1 DATABASE_URL=postgresql://build:build@localhost:5432/build DIRECT_URL=postgresql://build:build@localhost:5432/build AUTH_SECRET=build-time-placeholder-build-time-placeholder
 RUN npm run build
 # A standalone Prisma CLI (with its own dependencies) so the container can apply migrations before it starts.
 RUN mkdir /prisma-cli && cd /prisma-cli && npm init -y >/dev/null \

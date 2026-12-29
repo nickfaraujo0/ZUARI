@@ -35,6 +35,7 @@ jobs:
           --health-cmd "pg_isready -U zuari" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://zuari:zuari@localhost:5432/zuari
+      DIRECT_URL: postgresql://zuari:zuari@localhost:5432/zuari
       AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +84,7 @@ jobs:
           until docker exec db pg_isready -U zuari; do sleep 1; done
           docker run -d --name app --network ci -p 3100:3100 \
             -e DATABASE_URL=postgresql://zuari:zuari@db:5432/zuari \
+            -e DIRECT_URL=postgresql://zuari:zuari@db:5432/zuari \
             -e AUTH_SECRET=ci-only-secret-ci-only-secret-ci-only-secret zuari:ci
           for i in $(seq 1 40); do curl -fs http://localhost:3100/api/health && exit 0; sleep 2; done
           docker logs app; exit 1
@@ -104,6 +106,7 @@ jobs:
           --health-cmd "pg_isready -U zuari" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://zuari:zuari@localhost:5432/zuari
+      DIRECT_URL: postgresql://zuari:zuari@localhost:5432/zuari
       AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
       AUTH_INSECURE_COOKIES: "1"
     steps:

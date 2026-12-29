@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { isSiteRole } from "./roles";
@@ -37,7 +38,11 @@ export async function notify(
   if (!ids.length) return;
   const r = await db.notification.createMany({ data: ids.map((userId) => ({ companyId, userId, ...n })), skipDuplicates: true });
   // Mirror new notifications to web push / WhatsApp (best effort, never blocks or fails the caller).
-  if (r.count > 0) void import("./delivery").then((m) => m.deliver(companyId, ids, n)).catch(() => {});
+  if (r.count > 0) {
+    const send = () => import("./delivery").then((m) => m.deliver(companyId, ids, n)).catch(() => {});
+    // after(): keeps a serverless function (Vercel) alive until delivery finishes. Outside a request (scripts), just send.
+    try { after(send); } catch { void send(); }
+  }
 }
 
 /** Who should hear about project events: the manager plus all directors. */
