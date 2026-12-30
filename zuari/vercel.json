@@ -1,10 +1,25 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["bom1"],
+  "installCommand": "(cd ../packages/shared && npm ci) && npm ci",
+  "regions": [
+    "bom1"
+  ],
   "crons": [
-    { "path": "/api/cron/escalate", "schedule": "30 3 * * *" },
-    { "path": "/api/cron/digest-daily", "schedule": "30 2 * * *" },
-    { "path": "/api/cron/digest-weekly", "schedule": "30 2 * * 1" },
-    { "path": "/api/cron/weekly-summary", "schedule": "35 2 * * 1" }
+    {
+      "path": "/api/cron/escalate",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/digest-daily",
+      "schedule": "30 2 * * *"
+    },
+    {
+      "path": "/api/cron/digest-weekly",
+      "schedule": "30 2 * * 1"
+    },
+    {
+      "path": "/api/cron/weekly-summary",
+      "schedule": "35 2 * * 1"
+    }
   ]
 }
