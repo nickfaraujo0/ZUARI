@@ -30,6 +30,11 @@ done
 echo "3/3 Copying photos and files…"
 S3_BUCKET=zuari-files S3_ENDPOINT="$SUPABASE_S3_ENDPOINT" S3_REGION="$SUPABASE_S3_REGION" \
 S3_ACCESS_KEY_ID="$SUPABASE_S3_ACCESS_KEY_ID" S3_SECRET_ACCESS_KEY="$SUPABASE_S3_SECRET_ACCESS_KEY" \
-  npx tsx scripts/upload-files-to-s3.ts
+  npx tsx scripts/upload-files-to-s3.mts
 
 echo "Done. Supabase now has a copy of everything. Nothing has been switched yet."
+
+# Supabase exposes the public schema through its Data API. Row-level security with no policies blocks that API,
+# while the app (connecting as the table owner) is unaffected. Re-run this line after migrations add tables.
+docker exec -i zuari-postgres psql "$SUPABASE_DIRECT_URL" -q -c "do \$\$ declare t text; begin for t in select tablename from pg_tables where schemaname='public' loop execute format('alter table public.%I enable row level security', t); end loop; end \$\$;"
+echo "Tables locked against Supabase's public API."

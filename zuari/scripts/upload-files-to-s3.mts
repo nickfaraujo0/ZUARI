@@ -1,6 +1,6 @@
 // Copies every file under UPLOAD_DIR into an S3-compatible bucket (e.g. Supabase Storage), keeping the same keys,
 // so the app finds them once S3_* is switched on. Safe to re-run: files already in the bucket are skipped.
-// Usage: S3_BUCKET=… S3_ENDPOINT=… S3_REGION=… S3_ACCESS_KEY_ID=… S3_SECRET_ACCESS_KEY=… npx tsx scripts/upload-files-to-s3.ts
+// Usage: S3_BUCKET=… S3_ENDPOINT=… S3_REGION=… S3_ACCESS_KEY_ID=… S3_SECRET_ACCESS_KEY=… npx tsx scripts/upload-files-to-s3.mts
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
